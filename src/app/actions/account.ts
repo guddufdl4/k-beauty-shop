@@ -37,6 +37,9 @@ export async function saveAccount(_state: AccountState, form: FormData): Promise
   if (!session.user) return { error: t("loginRequired") };
   // Reuse signup validation without modifying credentials or consent records.
   const check = new FormData();
+  // Profile edits are not a new signup. Supply the server-owned validation
+  // context without changing the member's account type or approval status.
+  check.set("account_type", "business");
   for (const key of ["full_name", "company_name", "country_code", "phone_country", "phone_number"]) check.set(key, String(form.get(key) ?? ""));
   check.set("email", session.user.email ?? "");
   check.set("password", "validation-only"); check.set("password_confirm", "validation-only");
@@ -44,8 +47,8 @@ export async function saveAccount(_state: AccountState, form: FormData): Promise
   const parsed = parseSignupForm(check);
   if ("errorKey" in parsed) return { error: (await getTranslations("auth"))(parsed.errorKey) };
   const client = await createClient();
-  const { error } = await client.from("profiles").update({ full_name: parsed.fullName, company_name: parsed.companyName, country_code: parsed.countryCode, phone: parsed.phoneNumber }).eq("id", session.user.id);
-  if (error) return { error: t("failed") };
+  const { data, error } = await client.from("profiles").update({ full_name: parsed.fullName, company_name: parsed.companyName, country_code: parsed.countryCode, phone: parsed.phoneNumber }).eq("id", session.user.id).select("id");
+  if (error || !data?.length) return { error: t("failed") };
   revalidatePath("/", "layout");
   return { success: t("saved") };
 }
