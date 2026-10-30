@@ -37,5 +37,17 @@ export function readSavedPurchaseProfile(value: unknown): PurchaseProfile | unde
   return "errorKey" in parsed ? undefined : parsed;
 }
 export function purchaseProfileText(profile: PurchaseProfile): string {
-  return [`Purchase purpose: ${profile.purchasePurpose}${profile.purposeOther ? ` (${profile.purposeOther})` : ""}`, profile.salesChannel && `Sales channel: ${profile.salesChannel}`, profile.salesCountry && `Sales country: ${profile.salesCountry}`, profile.salesDetails && `Sales destination: ${profile.salesDetails}`].filter(Boolean).join("\n");
+  return [`Purchase purpose: ${profile.purchasePurpose}${profile.purposeOther ? ` (${profile.purposeOther})` : ""}`, profile.salesChannel && `Sales channel: ${profile.salesChannel}`, profile.salesCountry && `Sales country: ${salesCountryName(profile.salesCountry)}`, profile.salesDetails && `Sales destination: ${profile.salesDetails}`].filter(Boolean).join("\n");
+}
+
+const koreanCountryNames = new Intl.DisplayNames(["ko"], { type: "region" });
+
+/** Human-readable mail/quote summary; keep the stored ISO country code intact. */
+export function salesCountryName(value: string): string {
+  const country = COUNTRY_REGIONS.find(country => country.code === value.trim().toUpperCase());
+  if (!country) return value;
+  const korean = koreanCountryNames.of(country.code);
+  return korean && korean !== country.code && korean !== country.name
+    ? `${country.name} (${korean})`
+    : country.name;
 }

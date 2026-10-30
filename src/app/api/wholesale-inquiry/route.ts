@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { escapeHtml, sendQuoteInquiryEmail } from "@/lib/email";
+import { salesCountryName } from "@/lib/store/purchase-profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
@@ -140,7 +141,7 @@ export async function POST(request: Request) {
     `Contact: ${data.contact_name}`,
     `Email: ${data.email}`,
     `WhatsApp: ${data.whatsapp || "-"}`,
-    `Country: ${data.country}`,
+    `Country: ${salesCountryName(data.country)}`,
     `Interested brands: ${data.interested_brands}`,
     `Estimated quantity: ${data.estimated_quantity}`,
     "",
@@ -154,7 +155,7 @@ export async function POST(request: Request) {
       <tr><td style="padding:4px 12px 4px 0"><strong>Contact</strong></td><td>${escapeHtml(data.contact_name)}</td></tr>
       <tr><td style="padding:4px 12px 4px 0"><strong>Email</strong></td><td>${escapeHtml(data.email)}</td></tr>
       <tr><td style="padding:4px 12px 4px 0"><strong>WhatsApp</strong></td><td>${escapeHtml(data.whatsapp || "-")}</td></tr>
-      <tr><td style="padding:4px 12px 4px 0"><strong>Country</strong></td><td>${escapeHtml(data.country)}</td></tr>
+      <tr><td style="padding:4px 12px 4px 0"><strong>Country</strong></td><td>${escapeHtml(salesCountryName(data.country))}</td></tr>
       <tr><td style="padding:4px 12px 4px 0"><strong>Brands</strong></td><td>${escapeHtml(data.interested_brands)}</td></tr>
       <tr><td style="padding:4px 12px 4px 0"><strong>Quantity</strong></td><td>${escapeHtml(data.estimated_quantity)}</td></tr>
       <tr><td style="padding:4px 12px 4px 0"><strong>Locale</strong></td><td>${escapeHtml(data.locale)}</td></tr>
