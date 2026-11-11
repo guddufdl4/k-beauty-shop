@@ -1,11 +1,7 @@
-"use client";
-
 import Image from "next/image";
 import { priceRequestCopy } from "@/lib/store/price-request-copy";
-import { useActionState } from "react";
-import { addToCart, type CartActionState } from "@/app/actions/cart";
+import { ProductCardQuoteButton } from "./product-card-quote-button";
 import { getMoqStep } from "@/lib/store/moq-quantity";
-import { withReturnTo } from "@/lib/auth/return-to";
 import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formatLocaleProductPrice } from "@/lib/utils";
@@ -64,8 +60,6 @@ export function ProductCard({
   priority = false,
 }: Props) {
   const labels = useTranslations("products");
-  const tCart = useTranslations("cart");
-  const [cartState, cartAction, cartPending] = useActionState(addToCart, {} as CartActionState);
   const localeFromApp = useLocale();
   const activeLocale = locale || localeFromApp;
   const priceRequest = priceRequestCopy(activeLocale);
@@ -202,16 +196,7 @@ export function ProductCard({
         </div>
       </div>
       </Link>
-      {product.price_on_request && !soldOut ? <Link href={`/products/${product.slug}#price-inquiry`} prefetch={false} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-accent px-2 py-2 text-sm font-medium text-accent hover:bg-pink-50">{priceRequest.action}</Link> : <form action={cartAction} className="mt-3">
-        <input type="hidden" name="productId" value={product.id} />
-        <input type="hidden" name="quantity" value={getMoqStep(product.moq)} />
-        <button type="submit" disabled={cartPending || soldOut} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-accent bg-white px-2 py-2 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-white disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-400">
-          <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 3h2l3 12h10l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-          {cartPending ? tCart("adding") : soldOut ? soldOutLabel : tCart("addToQuote")}
-        </button>
-        {cartState.error ? <p role="alert" className="mt-2 text-xs text-red-700">{cartState.error}{cartState.error === tCart("errors.authRequired") ? <Link href={withReturnTo("/login", `/products/${product.slug}`)} className="ml-1 underline">{tCart("loginToQuote")}</Link> : null}</p> : null}
-        {cartState.success ? <p role="status" className="mt-2 text-xs text-green-700">{cartState.success}</p> : null}
-      </form>}
+      {product.price_on_request && !soldOut ? <Link href={`/products/${product.slug}#price-inquiry`} prefetch={false} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-accent px-2 py-2 text-sm font-medium text-accent hover:bg-pink-50">{priceRequest.action}</Link> : <ProductCardQuoteButton productId={product.id} slug={product.slug} quantity={getMoqStep(product.moq)} soldOut={soldOut} soldOutLabel={soldOutLabel} />}
     </article>
   );
 }
