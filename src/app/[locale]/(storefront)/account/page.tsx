@@ -48,7 +48,8 @@ export default async function AccountPage({
   const accountSettings = await getTranslations("accountSettings");
   const memberStaff = canManageMembers(profile);
   const isAdmin = profile?.role === "admin";
-  const authUser = user && !contact?.phone ? await getAuthUser() : null;
+  const authUser = user ? await getAuthUser() : null;
+  const pendingEmail = typeof authUser?.new_email === "string" ? authUser.new_email : null;
   const phone = contact?.phone || (typeof authUser?.user_metadata?.phone_number === "string" ? authUser.user_metadata.phone_number : "");
   const ui = await getTranslations("accountDesign");
   const approved = isAdmin || profile?.role === "wholesale";
@@ -64,7 +65,7 @@ export default async function AccountPage({
           <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">HMT KOREA</p><h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t("title")}</h1><p className="mt-2 break-words text-sm text-zinc-600">{ui("welcome", { name })}</p></div>
           <span className={"rounded-full border px-4 py-2 text-xs font-semibold " + (approved ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800")}>{isAdmin ? ui("admin") : approved ? ui("approved") : ui("pending")}</span>
         </div>
-        {verified ? <p role="status" className="relative mt-5 text-sm text-emerald-700">{t("emailConfirmed")}</p> : null}
+        {verified && !pendingEmail ? <p role="status" className="relative mt-5 text-sm text-emerald-700">{t("emailConfirmed")}</p> : null}
       </section>
       <div className="mt-7 grid gap-6 lg:grid-cols-[1fr_1.6fr]">
         <section className="rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8">
@@ -84,7 +85,7 @@ export default async function AccountPage({
       </div>
       <section className="mt-7 rounded-3xl border border-zinc-200 p-6 sm:p-8"><h2 className="text-lg font-bold">{accountSettings("policies")}</h2><div className="mt-4 flex flex-wrap gap-4"><Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-violet-700 underline">{accountSettings("terms")}</Link><Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-violet-700 underline">{accountSettings("privacy")}</Link></div></section>
       {user && !isAdmin && !approved ? <BusinessDocumentForm locale={locale} submitted={evidence?.file_name || null} businessNumber={contact?.business_number ?? evidence?.business_number ?? ""} /> : null}
-      {user ? <AccountSettingsForm name={profile?.full_name} company={profile?.company_name} phone={phone} country={contact?.country_code} admin={isAdmin} /> : null}
+      {user ? <AccountSettingsForm name={profile?.full_name} company={profile?.company_name} phone={phone} country={contact?.country_code} admin={isAdmin} pendingEmail={pendingEmail} /> : null}
     </main>
   );
 }

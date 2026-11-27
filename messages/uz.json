@@ -878,7 +878,7 @@
     "phone": "Mobil telefon",
     "country": "Mamlakat",
     "phoneCountry": "Telefon mamlakat kodi",
-    "emailHelp": "O'zgartirishni tasdiqlash elektron pochtasi orqali tasdiqlashni amalga oshiring. Tasdiqlashgacha joriy kirish elektron pochtangiz faol bo'lib qoladi.",
+    "emailHelp": "Joriy VA yangi elektron pochtaga yuborilgan ikkala tasdiqlash havolasini ham oching. Spam jildini ham tekshiring. Ikkala tasdiqlash tugaguncha joriy pochta bilan kiring.",
     "save": "O'zgarishlarni saqlash",
     "saved": "Hisob ma'lumotlari saqlandi.",
     "failed": "Bu so'rovni bajarib bo'lmadi. Iltimos, qayta urinib ko'ring yoki jamoamiz bilan bog'laning.",
@@ -896,7 +896,7 @@
     "adminProtected": "Administrator hisoblarini bu yerda yopib bo‘lmaydi. Hisob egasi bilan bog‘laning.",
     "changeEmail": "Kirish elektron pochtasini o‘zgartirish",
     "newEmail": "Yangi elektron pochta",
-    "emailSent": "Kirish qutingizni tekshiring va elektron pochta tasdiqlash qadamlarini bajaring.",
+    "emailSent": "Joriy VA yangi elektron pochtaga yuborilgan ikkala tasdiqlash havolasini ham oching. Spam jildini ham tekshiring. Ikkala tasdiqlash tugaguncha joriy pochta bilan kiring.",
     "closed": "Hisobingiz yopildi."
   },
   "importInquiry": {

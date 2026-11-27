@@ -42,6 +42,7 @@ const account = load('src/app/actions/account.ts', {
   '@/lib/supabase/auth-helpers': {getSessionProfile: async () => session},
   '@/lib/auth/signup-fields': signup,
   '@/lib/maintenance-server': {maintenanceActionError: async () => null},
+  '@/lib/site-url': {resolveAuthEmailBaseUrl: () => 'https://www.hmtkorea.com'},
 });
 function reset(role = 'wholesale') {
   session = {user: {id: 'current-user', email: 'buyer@example.com'}, profile: {role}};

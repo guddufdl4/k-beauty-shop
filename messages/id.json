@@ -878,7 +878,7 @@
     "phone": "Ponsel",
     "country": "Negara",
     "phoneCountry": "Kode telepon negara",
-    "emailHelp": "Konfirmasi perubahan melalui email. Email saat ini tetap aktif sampai konfirmasi.",
+    "emailHelp": "Buka tautan konfirmasi yang dikirim ke KEDUA alamat email, yang lama dan yang baru. Periksa juga folder spam. Gunakan email lama untuk masuk hingga kedua konfirmasi selesai.",
     "save": "Simpan perubahan",
     "saved": "Informasi akun disimpan.",
     "failed": "Permintaan gagal. Coba lagi atau hubungi kami.",
@@ -896,7 +896,7 @@
     "adminProtected": "Akun admin tidak dapat dihapus di sini. Hubungi pemilik akun.",
     "changeEmail": "Ubah email masuk",
     "newEmail": "Email baru",
-    "emailSent": "Periksa kotak masuk dan ikuti konfirmasi.",
+    "emailSent": "Buka tautan konfirmasi yang dikirim ke KEDUA alamat email, yang lama dan yang baru. Periksa juga folder spam. Gunakan email lama untuk masuk hingga kedua konfirmasi selesai.",
     "closed": "Akun dihapus."
   },
   "importInquiry": {

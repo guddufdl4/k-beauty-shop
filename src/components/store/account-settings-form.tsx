@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { saveAccount, closeAccount, changeAccountEmail } from "@/app/actions/account";
 import { SIGNUP_COUNTRIES, PHONE_COUNTRIES, callingCode } from "@/lib/auth/signup-fields";
 const field = "mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm";
-export function AccountSettingsForm({ name, company, phone, country, admin }: { name?: string | null; company?: string | null; phone?: string | null; country?: string | null; admin: boolean }) {
+export function AccountSettingsForm({ name, company, phone, country, admin, pendingEmail }: { name?: string | null; company?: string | null; phone?: string | null; country?: string | null; admin: boolean; pendingEmail?: string | null }) {
   const t = useTranslations("accountSettings");
   const [saved, save, saving] = useActionState(saveAccount, {});
   const [closed, close, closing] = useActionState(closeAccount, {});
@@ -22,7 +22,8 @@ export function AccountSettingsForm({ name, company, phone, country, admin }: { 
         <button disabled={saving} className="rounded-xl bg-accent px-5 py-3 font-semibold text-white disabled:opacity-50">{saving ? t("processing") : t("save")}</button>
       </form>
     </section>
-    <details className="rounded-3xl border border-zinc-200 p-6 sm:p-8"><summary className="cursor-pointer font-semibold">{t("changeEmail")}</summary><form action={emailAction} className="mt-4 space-y-4">
+    <details open={pendingEmail ? true : undefined} className="rounded-3xl border border-zinc-200 p-6 sm:p-8"><summary className="cursor-pointer font-semibold">{t("changeEmail")}</summary><form action={emailAction} className="mt-4 space-y-4">
+      {pendingEmail ? <p role="status" className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">{t("newEmail")}: {pendingEmail}<br />{t("emailSent")}</p> : null}
       <p className="text-sm text-zinc-500">{t("emailHelp")}</p>
       <label className="block text-sm">{t("newEmail")}<input name="email" type="email" required maxLength={200} autoComplete="email" className={field} /></label>
       <label className="block text-sm">{t("password")}<input name="password" type="password" autoComplete="current-password" required maxLength={72} className={field} /></label>

@@ -878,7 +878,7 @@
     "phone": "Ykdysady telefon",
     "country": "Ýurt",
     "phoneCountry": "Telefon döwlet kody",
-    "emailHelp": "Üýtgetmäni tassyklama hyzmatymyz tarapyndan iberilen tassyklama e-poçtasy arkaly tassyklaň. Häzirki giriş e-poçtaňyz tassyk edilýänçä aktiw galýar.",
+    "emailHelp": "Häzirki WE täze e-poçta iberilen iki tassyklama baglanyşygyny hem açyň. Spam bukjasyny hem barlaň. Iki tassyklama tamamlanýança häzirki e-poçta bilen giriň.",
     "save": "Üýtgetmeleri sakla",
     "saved": "Hasap maglumatlary saklandy.",
     "failed": "Bu haýyş tamamlanmady. Täzeden synanyşyň ýa-da toparymyza ýüz tutuň.",
@@ -896,7 +896,7 @@
     "adminProtected": "Administrator hasaplaryny bu ýerde ýapmak bolmaz. Hasabyň eýesi bilen habarlaşyň.",
     "changeEmail": "Gorag e-poçta salgysyny üýtgetmek",
     "newEmail": "Täze e-poçta",
-    "emailSent": "Gelen gutuna göz aýlaň we e-poçta tassyklaýyş ädimlerini ýerine ýetiriň.",
+    "emailSent": "Häzirki WE täze e-poçta iberilen iki tassyklama baglanyşygyny hem açyň. Spam bukjasyny hem barlaň. Iki tassyklama tamamlanýança häzirki e-poçta bilen giriň.",
     "closed": "Hasabyňyz ýapyldy."
   },
   "importInquiry": {

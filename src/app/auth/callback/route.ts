@@ -14,7 +14,7 @@ const OTP_TYPES = new Set<EmailOtpType>([
 ]);
 
 function safeNextPath(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u001f]/.test(value)) {
     return `/${routing.defaultLocale}/account`;
   }
   return value;
@@ -38,7 +38,9 @@ const HASH_BOOT_HTML = `<!DOCTYPE html>
       const hash = new URLSearchParams(window.location.hash.slice(1));
       const access_token = hash.get("access_token");
       const refresh_token = hash.get("refresh_token");
-      const next = new URLSearchParams(window.location.search).get("next") || "/en/account";
+      const rawNext = new URLSearchParams(window.location.search).get("next") || "/en/account";
+      const candidate = new URL(rawNext, window.location.origin);
+      const next = candidate.origin === window.location.origin ? candidate.pathname + candidate.search + candidate.hash : "/en/account";
       if (access_token && refresh_token) {
         const response = await fetch("/auth/callback", {
           method: "POST",
@@ -49,6 +51,11 @@ const HASH_BOOT_HTML = `<!DOCTYPE html>
           window.location.replace(next);
           return;
         }
+      }
+      // Secure email changes may confirm only one inbox and return no session yet.
+      if (!hash.has("error") && !hash.has("error_code") && !access_token && !refresh_token && new URL(next, window.location.origin).searchParams.get("email_change") === "1") {
+        window.location.replace(next);
+        return;
       }
       window.location.replace("/en/login?error=confirm");
     })();
@@ -70,7 +77,9 @@ export async function GET(request: NextRequest) {
       token_hash: tokenHash,
     });
     if (!error) {
-      return NextResponse.redirect(destination(`${nextPath}?verified=1`));
+      const target = destination(nextPath);
+      target.searchParams.set("verified", "1");
+      return NextResponse.redirect(target);
     }
     return NextResponse.redirect(destination(`/${routing.defaultLocale}/login?error=confirm`));
   }
@@ -78,7 +87,9 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(destination(`${nextPath}?verified=1`));
+      const target = destination(nextPath);
+      target.searchParams.set("verified", "1");
+      return NextResponse.redirect(target);
     }
     return NextResponse.redirect(destination(`/${routing.defaultLocale}/login?error=confirm`));
   }

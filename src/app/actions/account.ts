@@ -7,6 +7,7 @@ import { createServiceClient, createPublicClient } from "@/lib/supabase/service"
 import { getSessionProfile } from "@/lib/supabase/auth-helpers";
 import { parseSignupForm, looksLikeEmail } from "@/lib/auth/signup-fields";
 import { maintenanceActionError } from "@/lib/maintenance-server";
+import { resolveAuthEmailBaseUrl } from "@/lib/site-url";
 export type AccountState = { error?: string; success?: string };
 
 export async function changeAccountEmail(_state: AccountState, form: FormData): Promise<AccountState> {
@@ -24,7 +25,11 @@ export async function changeAccountEmail(_state: AccountState, form: FormData): 
   const verified = await verifier.auth.signInWithPassword({ email: session.user.email, password });
   if (verified.error || verified.data.user?.id !== session.user.id) return { error: t("passwordInvalid") };
   await verifier.auth.signOut({ scope: "local" });
-  const result = await (await createClient()).auth.updateUser({ email });
+  const locale = await getLocale();
+  const next = `/${locale}/account?email_change=1`;
+  const result = await (await createClient()).auth.updateUser({ email }, {
+    emailRedirectTo: `${resolveAuthEmailBaseUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+  });
   if (result.error) return { error: t("failed") };
   return { success: t("emailSent") };
 }

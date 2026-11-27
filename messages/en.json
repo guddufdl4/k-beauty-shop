@@ -878,7 +878,7 @@
     "phone": "Mobile phone",
     "country": "Country",
     "phoneCountry": "Phone country code",
-    "emailHelp": "Confirm the change using the confirmation email sent by our authentication service. Your current login email stays active until confirmation.",
+    "emailHelp": "Confirm the links sent to BOTH your current and new email addresses. Also check the new inbox’s spam folder. Keep using your current email to sign in until both confirmations are complete.",
     "save": "Save changes",
     "saved": "Account information saved.",
     "failed": "Unable to complete this request. Please try again or contact our team.",
@@ -896,7 +896,7 @@
     "adminProtected": "Administrator accounts cannot be closed here. Contact the account owner.",
     "changeEmail": "Change login email",
     "newEmail": "New email",
-    "emailSent": "Check your inbox and follow the email confirmation steps.",
+    "emailSent": "Confirm the links sent to BOTH your current and new email addresses. Also check the new inbox’s spam folder. Keep using your current email to sign in until both confirmations are complete.",
     "closed": "Your account has been closed."
   },
   "importInquiry": {

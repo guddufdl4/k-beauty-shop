@@ -878,7 +878,7 @@
     "phone": "Téléphone portable",
     "country": "Pays",
     "phoneCountry": "Indicatif du pays du téléphone",
-    "emailHelp": "Confirmez le changement à l'aide de l'e-mail de confirmation envoyé par notre service d'authentification. Votre e-mail de connexion actuel reste actif jusqu'à confirmation.",
+    "emailHelp": "Ouvrez les liens de confirmation envoyés à votre adresse actuelle ET à la nouvelle adresse. Vérifiez aussi les courriers indésirables. Utilisez votre adresse actuelle pour vous connecter tant que les deux confirmations ne sont pas terminées.",
     "save": "Enregistrer les modifications",
     "saved": "Informations sur le compte enregistrées.",
     "failed": "Impossible de finaliser cette demande. Veuillez réessayer ou contacter notre équipe.",
@@ -896,7 +896,7 @@
     "adminProtected": "Les comptes d'administrateur ne peuvent pas être fermés ici. Contactez le propriétaire du compte.",
     "changeEmail": "Changer l'email de connexion",
     "newEmail": "Nouvel e-mail",
-    "emailSent": "Vérifiez votre boîte de réception et suivez les étapes de confirmation par e-mail.",
+    "emailSent": "Ouvrez les liens de confirmation envoyés à votre adresse actuelle ET à la nouvelle adresse. Vérifiez aussi les courriers indésirables. Utilisez votre adresse actuelle pour vous connecter tant que les deux confirmations ne sont pas terminées.",
     "closed": "Votre compte a été fermé."
   },
   "importInquiry": {

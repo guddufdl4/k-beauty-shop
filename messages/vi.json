@@ -878,7 +878,7 @@
     "phone": "Điện thoại di động",
     "country": "Quốc gia",
     "phoneCountry": "Mã điện thoại quốc gia",
-    "emailHelp": "Xác nhận thay đổi qua email. Email hiện tại vẫn dùng được đến khi xác nhận.",
+    "emailHelp": "Mở liên kết xác nhận được gửi đến CẢ địa chỉ email hiện tại và địa chỉ mới. Kiểm tra cả thư rác. Tiếp tục đăng nhập bằng email hiện tại cho đến khi xác nhận cả hai.",
     "save": "Lưu thay đổi",
     "saved": "Đã lưu thông tin tài khoản.",
     "failed": "Không hoàn tất được. Thử lại hoặc liên hệ.",
@@ -896,7 +896,7 @@
     "adminProtected": "Không thể xóa tài khoản quản trị tại đây. Liên hệ chủ tài khoản.",
     "changeEmail": "Đổi email đăng nhập",
     "newEmail": "Email mới",
-    "emailSent": "Kiểm tra hộp thư và xác nhận.",
+    "emailSent": "Mở liên kết xác nhận được gửi đến CẢ địa chỉ email hiện tại và địa chỉ mới. Kiểm tra cả thư rác. Tiếp tục đăng nhập bằng email hiện tại cho đến khi xác nhận cả hai.",
     "closed": "Tài khoản đã bị xóa."
   },
   "importInquiry": {

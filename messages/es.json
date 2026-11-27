@@ -878,7 +878,7 @@
     "phone": "teléfono móvil",
     "country": "País",
     "phoneCountry": "Código de país del teléfono",
-    "emailHelp": "Confirme el cambio mediante el correo electrónico de confirmación enviado por nuestro servicio de autenticación. Su correo electrónico de inicio de sesión actual permanece activo hasta la confirmación.",
+    "emailHelp": "Confirme los enlaces enviados a su correo actual Y al nuevo. Revise también la carpeta de spam. Siga usando el correo actual para iniciar sesión hasta completar ambas confirmaciones.",
     "save": "Guardar cambios",
     "saved": "Información de la cuenta guardada.",
     "failed": "No se puede completar esta solicitud. Inténtelo de nuevo o póngase en contacto con nuestro equipo.",
@@ -896,7 +896,7 @@
     "adminProtected": "Las cuentas de administrador no se pueden cerrar aquí. Póngase en contacto con el propietario de la cuenta.",
     "changeEmail": "Cambiar correo electrónico de inicio de sesión",
     "newEmail": "Nuevo correo electrónico",
-    "emailSent": "Revisa tu bandeja de entrada y sigue los pasos de confirmación por correo electrónico.",
+    "emailSent": "Confirme los enlaces enviados a su correo actual Y al nuevo. Revise también la carpeta de spam. Siga usando el correo actual para iniciar sesión hasta completar ambas confirmaciones.",
     "closed": "Su cuenta ha sido cerrada."
   },
   "importInquiry": {
