@@ -5,6 +5,23 @@ export const VISITOR_COOKIE = "hmt_vid";
 const BOT_UA =
   /bot|crawler|spider|crawling|preview|facebookexternalhit|slurp|bingpreview|bytespider|gptbot|claudebot/i;
 
+// Formatters are immutable. Reuse them rather than rebuilding ICU timezone
+// state for every visit in the compatibility aggregation path.
+const SEOUL_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const SEOUL_HOUR_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
 export type VisitDayStat = {
   date: string;
   visitors: number;
@@ -36,12 +53,7 @@ function pad(value: number): string {
 }
 
 export function seoulYmd(date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
+  const parts = SEOUL_DATE_FORMATTER.formatToParts(date);
   const year = parts.find((part) => part.type === "year")?.value;
   const month = parts.find((part) => part.type === "month")?.value;
   const day = parts.find((part) => part.type === "day")?.value;
@@ -62,14 +74,7 @@ export function shiftSeoulYmd(ymd: string, days: number): string {
 const SEOUL_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 export function seoulHourParts(date: Date): { ymd: string; hour: number; key: string } {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
+  const parts = SEOUL_HOUR_FORMATTER.formatToParts(date);
   const year = parts.find((part) => part.type === "year")?.value ?? "";
   const month = parts.find((part) => part.type === "month")?.value ?? "";
   const day = parts.find((part) => part.type === "day")?.value ?? "";
@@ -184,110 +189,165 @@ function emptyStats(available: boolean): StorefrontVisitStats {
   };
 }
 
-export async function getStorefrontVisitStats(): Promise<StorefrontVisitStats> {
-  const supabase = createServiceClient();
-  if (!supabase) {
-    return emptyStats(false);
-  }
+type VisitCount = { visitors: number; views: number };
+type VisitAggregates = {
+  days: Map<string, VisitCount>;
+  hours: Map<string, VisitCount>;
+  totals: StorefrontVisitStats["totals"];
+};
 
-  const today = seoulYmd();
+function visitWindow(now: Date) {
+  const today = seoulYmd(now);
   const start = shiftSeoulYmd(today, -29);
-  const data: { visited_at: string; visitor_key: string }[] = [];
-  const end = seoulDayStartIso(shiftSeoulYmd(today, 1));
-  for (let offset = 0; ; offset += 1000) {
-    const page = await supabase.from("storefront_visits")
-      .select("visited_at, visitor_key")
-      .gte("visited_at", seoulDayStartIso(start)).lt("visited_at", end)
-      .order("visited_at", { ascending: true }).order("id", { ascending: true })
-      .range(offset, offset + 999);
-    if (page.error) return emptyStats(false);
-    data.push(...(page.data ?? []));
-    if (!page.data?.length) break;
-  }
+  const days = Array.from({ length: 30 }, (_, offset) => shiftSeoulYmd(start, offset));
+  const hours = Array.from({ length: 24 }, (_, offset) =>
+    seoulHourParts(new Date(now.getTime() - (23 - offset) * 60 * 60 * 1000)),
+  );
+  return { today, start, days, hours };
+}
 
-  const byDay = new Map<string, { visitors: Set<string>; views: number }>();
-  for (let offset = 0; offset < 30; offset += 1) {
-    const date = shiftSeoulYmd(start, offset);
-    byDay.set(date, { visitors: new Set(), views: 0 });
-  }
+type VisitWindow = ReturnType<typeof visitWindow>;
 
-  for (const row of data ?? []) {
-    const visitedAt = String((row as { visited_at?: string }).visited_at ?? "");
-    const visitorKey = String((row as { visitor_key?: string }).visitor_key ?? "");
-    if (!visitedAt || !visitorKey) {
-      continue;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isVisitCount(value: unknown): value is VisitCount {
+  return isRecord(value) && Number.isSafeInteger(value.visitors) &&
+    Number.isSafeInteger(value.views) && Number(value.visitors) >= 0 &&
+    Number(value.views) >= Number(value.visitors);
+}
+
+function parseVisitAggregates(value: unknown, window: VisitWindow): VisitAggregates | null {
+  if (!isRecord(value) || !isRecord(value.totals)) return null;
+  const totals = value.totals;
+  if (!isVisitCount(totals["24h"]) || !isVisitCount(totals["7d"]) ||
+    !isVisitCount(totals["30d"])) return null;
+
+  const readBuckets = (rows: unknown, keys: string[]) => {
+    if (!Array.isArray(rows) || rows.length > keys.length) return null;
+    const allowed = new Set(keys);
+    const buckets = new Map<string, VisitCount>();
+    for (const row of rows) {
+      if (!isRecord(row) || typeof row.key !== "string") return null;
+      const key = row.key;
+      if (!isVisitCount(row) || !allowed.has(key) || buckets.has(key)) return null;
+      buckets.set(key, { visitors: row.visitors, views: row.views });
     }
-    const date = seoulYmd(new Date(visitedAt));
-    const bucket = byDay.get(date);
-    if (!bucket) {
-      continue;
-    }
-    bucket.views += 1;
-    bucket.visitors.add(visitorKey);
-  }
+    return buckets;
+  };
+  const days = readBuckets(value.days, window.days);
+  const hours = readBuckets(value.hours, window.hours.map((hour) => hour.key));
+  if (!days || !hours) return null;
+  return {
+    days, hours,
+    totals: { "24h": totals["24h"], "7d": totals["7d"], "30d": totals["30d"] },
+  };
+}
 
+function formatVisitStats(window: VisitWindow, aggregate: VisitAggregates): StorefrontVisitStats {
+  const { today } = window;
   const yesterday = shiftSeoulYmd(today, -1);
-  const last7Days: VisitDayStat[] = [];
-  for (let offset = 0; offset < 7; offset += 1) {
-    const date = shiftSeoulYmd(today, offset - 6);
-    const bucket = byDay.get(date)!;
-    last7Days.push({
-      date,
-      visitors: bucket.visitors.size,
-      views: bucket.views,
-    });
-  }
-
-  const last7DaysChart: VisitChartPoint[] = [...last7Days].map((day) => ({
+  const zero = { visitors: 0, views: 0 };
+  const last7Days: VisitDayStat[] = window.days.slice(-7).map((date) => ({
+    date, ...(aggregate.days.get(date) ?? zero),
+  }));
+  const last7DaysChart: VisitChartPoint[] = last7Days.map((day) => ({
     key: day.date,
     label: day.date === today ? "오늘" : day.date === yesterday ? "어제" : formatVisitChartDate(day.date),
     dateLabel: formatVisitChartDate(day.date),
     visitors: day.visitors,
     views: day.views,
   }));
-
-  const last30DaysChart: VisitChartPoint[] = [...byDay].map(([date, bucket]) => ({
+  const last30DaysChart: VisitChartPoint[] = window.days.map((date) => ({
     key: date, label: formatVisitChartDate(date), dateLabel: null,
-    visitors: bucket.visitors.size, views: bucket.views,
+    ...(aggregate.days.get(date) ?? zero),
   }));
-  last7Days.reverse();
-
-  const byHour = new Map<string, { visitors: Set<string>; views: number; ymd: string; hour: number }>();
-  const now = new Date();
-  for (let offset = 23; offset >= 0; offset -= 1) {
-    const parts = seoulHourParts(new Date(now.getTime() - offset * 60 * 60 * 1000));
-    byHour.set(parts.key, { visitors: new Set(), views: 0, ymd: parts.ymd, hour: parts.hour });
-  }
-
-  for (const row of data ?? []) {
-    const visitedAt = String((row as { visited_at?: string }).visited_at ?? "");
-    const visitorKey = String((row as { visitor_key?: string }).visitor_key ?? "");
-    if (!visitedAt || !visitorKey) {
-      continue;
-    }
-    const parts = seoulHourParts(new Date(visitedAt));
-    const bucket = byHour.get(parts.key);
-    if (!bucket) {
-      continue;
-    }
-    bucket.views += 1;
-    bucket.visitors.add(visitorKey);
-  }
-
-  const last24Hours: VisitChartPoint[] = [];
   let previousYmd = "";
-  for (const bucket of byHour.values()) {
-    last24Hours.push({
-      key: `${bucket.ymd}T${pad(bucket.hour)}`,
-      label: formatVisitHourLabel(bucket.hour),
-      dateLabel: previousYmd !== bucket.ymd ? formatVisitChartDate(bucket.ymd) : null,
-      visitors: bucket.visitors.size,
-      views: bucket.views,
-    });
-    previousYmd = bucket.ymd;
+  const last24Hours: VisitChartPoint[] = window.hours.map((hour) => {
+    const point = {
+      key: hour.key,
+      label: formatVisitHourLabel(hour.hour),
+      dateLabel: previousYmd !== hour.ymd ? formatVisitChartDate(hour.ymd) : null,
+      ...(aggregate.hours.get(hour.key) ?? zero),
+    };
+    previousYmd = hour.ymd;
+    return point;
+  });
+  return {
+    todayVisitors: aggregate.days.get(today)?.visitors ?? 0,
+    todayViews: aggregate.days.get(today)?.views ?? 0,
+    yesterdayVisitors: aggregate.days.get(yesterday)?.visitors ?? 0,
+    last7Days: last7Days.reverse(),
+    last24Hours,
+    last7DaysChart,
+    last30DaysChart,
+    totals: aggregate.totals,
+    available: true,
+  };
+}
+
+// Compatibility for deployments where the aggregate migration has not landed.
+// Page concurrency is bounded, and rows are accumulated once without retaining
+// a second 30-day copy or recreating timezone formatters per row.
+async function getPaginatedVisitAggregates(
+  supabase: NonNullable<ReturnType<typeof createServiceClient>>,
+  window: VisitWindow,
+): Promise<VisitAggregates | null> {
+  const pageSize = 1000;
+  const end = seoulDayStartIso(shiftSeoulYmd(window.today, 1));
+  const readPage = (offset: number, withCount = false) => supabase.from("storefront_visits")
+    .select("visited_at, visitor_key", withCount ? { count: "exact" } : {})
+    .gte("visited_at", seoulDayStartIso(window.start)).lt("visited_at", end)
+    .order("visited_at", { ascending: true }).order("id", { ascending: true })
+    .range(offset, offset + pageSize - 1);
+
+  type Bucket = { visitors: Set<string>; views: number };
+  const byDay = new Map(window.days.map((date) => [date, { visitors: new Set<string>(), views: 0 }]));
+  const byHour = new Map(window.hours.map((hour) => [hour.key, { visitors: new Set<string>(), views: 0 }]));
+  const accumulate = (rows: { visited_at?: unknown; visitor_key?: unknown }[]) => {
+    for (const row of rows) {
+      const visitedAt = String(row.visited_at ?? "");
+      const visitorKey = String(row.visitor_key ?? "");
+      if (!visitedAt || !visitorKey) continue;
+      const parts = seoulHourParts(new Date(visitedAt));
+      const day = byDay.get(parts.ymd);
+      if (!day) continue;
+      day.views += 1;
+      day.visitors.add(visitorKey);
+      const hour = byHour.get(parts.key);
+      if (hour) {
+        hour.views += 1;
+        hour.visitors.add(visitorKey);
+      }
+    }
+  };
+
+  const first = await readPage(0, true);
+  if (first.error) return null;
+  const expectedCount = typeof first.count === "number" && Number.isSafeInteger(first.count) && first.count >= 0
+    ? first.count : null;
+  accumulate(first.data ?? []);
+  let more = first.data?.length === pageSize;
+  for (let offset = pageSize; more;) {
+    // The count bounds speculative work, not returned data: if the last known
+    // page fills up with new visits, continue until an actually short page.
+    const remaining = expectedCount === null ? 1 : Math.max(1, Math.ceil((expectedCount - offset) / pageSize));
+    const width = Math.min(4, remaining);
+    const pages = await Promise.all(Array.from({ length: width }, (_, index) => readPage(offset + index * pageSize)));
+    if (pages.some((page) => page.error)) return null;
+    for (const page of pages) {
+      const rows = page.data ?? [];
+      accumulate(rows);
+      if (rows.length < pageSize) {
+        more = false;
+        break;
+      }
+    }
+    offset += width * pageSize;
   }
 
-  const summarize = (buckets: Iterable<{ visitors: Set<string>; views: number }>) => {
+  const summarize = (buckets: Iterable<Bucket>): VisitCount => {
     const visitors = new Set<string>();
     let views = 0;
     for (const bucket of buckets) {
@@ -296,19 +356,39 @@ export async function getStorefrontVisitStats(): Promise<StorefrontVisitStats> {
     }
     return { visitors: visitors.size, views };
   };
+  const counts = (buckets: Map<string, Bucket>) => new Map([...buckets].map(([key, bucket]) =>
+    [key, { visitors: bucket.visitors.size, views: bucket.views }],
+  ));
   return {
-    todayVisitors: byDay.get(today)?.visitors.size ?? 0,
-    todayViews: byDay.get(today)?.views ?? 0,
-    yesterdayVisitors: byDay.get(yesterday)?.visitors.size ?? 0,
-    last7Days,
-    last24Hours,
-    last7DaysChart,
-    last30DaysChart,
+    days: counts(byDay),
+    hours: counts(byHour),
     totals: {
       "24h": summarize(byHour.values()),
-      "7d": summarize([...byDay].filter(([date]) => date >= shiftSeoulYmd(today, -6)).map(([, bucket]) => bucket)),
+      "7d": summarize(window.days.slice(-7).map((day) => byDay.get(day)!)),
       "30d": summarize(byDay.values()),
     },
-    available: true,
   };
+}
+
+export async function getStorefrontVisitStats(): Promise<StorefrontVisitStats> {
+  const supabase = createServiceClient();
+  if (!supabase) return emptyStats(false);
+
+  const now = new Date();
+  const window = visitWindow(now);
+  try {
+    const result = await supabase.rpc("get_storefront_visit_stats", { p_now: now.toISOString() });
+    if (!result.error) {
+      const aggregate = parseVisitAggregates(result.data, window);
+      return aggregate ? formatVisitStats(window, aggregate) : emptyStats(false);
+    }
+    // Other errors (including permission and connection failures) remain
+    // unavailable, rather than issuing a costly second set of failing queries.
+    if (result.error.code !== "PGRST202" && result.error.code !== "42883") return emptyStats(false);
+    const aggregate = await getPaginatedVisitAggregates(supabase, window);
+    return aggregate ? formatVisitStats(window, aggregate) : emptyStats(false);
+  } catch {
+    // A rejected transport must settle the dashboard's streamed section too.
+    return emptyStats(false);
+  }
 }

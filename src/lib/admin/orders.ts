@@ -551,6 +551,28 @@ export async function restoreAdminOrder(orderNumber: string): Promise<{ ok: bool
 }
 
 export async function getAdminOrderStats(): Promise<AdminOrderStats> {
+  if (isSupabaseConfigured()) {
+    const supabase = createServiceClient() ?? (await createSafeClient());
+    if (supabase) {
+      // Counts do not need shipping snapshots, notes, or paginated order payloads.
+      const activeOrders = () => supabase.from("orders")
+        .select("id", { count: "exact", head: true })
+        .is("deleted_at", null);
+      const [total, pending, paid, quotes] = await Promise.all([
+        activeOrders(),
+        activeOrders().eq("status", "pending"),
+        activeOrders().eq("status", "paid"),
+        activeOrders().eq("payment_provider", "quote"),
+      ]);
+      if ([total, pending, paid, quotes].every(result =>
+        !result.error && result.count !== null && Number.isInteger(result.count) && result.count >= 0,
+      )) {
+        return { total: total.count!, pending: pending.count!, paid: paid.count!, quotes: quotes.count! };
+      }
+      // Retain the existing legacy-schema and demo fallback when counts fail.
+      // Do not combine incomplete counts or turn an unavailable count into zero.
+    }
+  }
   const { orders } = await fetchAdminOrderRows("active", false);
 
   return {
