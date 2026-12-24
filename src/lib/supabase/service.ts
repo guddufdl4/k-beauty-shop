@@ -1,3 +1,4 @@
+import { guardedDataRead } from "./read-guard";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   getPublicSupabaseConfig,
@@ -159,11 +160,10 @@ function createSupabaseFetch(
       requestInit.duplex = duplex;
     }
 
-    if (requestInit.next) {
-      return fetch(url, requestInit);
-    }
-
-    return fetch(new Request(url, requestInit));
+    return guardedDataRead(url, requestInit, (guardedInit) => {
+      if (requestInit.next) return fetch(url, guardedInit);
+      return fetch(new Request(url, guardedInit));
+    });
   };
 }
 

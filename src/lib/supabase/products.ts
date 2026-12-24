@@ -1087,7 +1087,11 @@ export async function getCategories(): Promise<{
   meta: FetchMeta;
 }> {
   return unstable_cache(
-    fetchCategoriesFromSource,
+    async () => {
+      const result = await fetchCategoriesFromSource();
+      if (result.meta.error) throw new Error(result.meta.error);
+      return result;
+    },
     ["storefront-categories"],
     { revalidate: CACHE_REVALIDATE_SECONDS },
   )();
@@ -1114,60 +1118,22 @@ async function fetchCategoryProductCountsFromSource(): Promise<Record<string, nu
     return computeStaticCategoryProductCounts();
   }
 
-  const supabase = createPublicClient();
-  if (!supabase) {
-    return computeStaticCategoryProductCounts();
-  }
-
-  await ensureSoftDeleteColumnProbed(supabase);
-
-  const { data: categoryRows, error: categoryError } = await supabase
-    .from("categories")
-    .select("id")
-    .eq("is_active", true);
-
-  if (categoryError || !categoryRows?.length) {
-    return computeStaticCategoryProductCounts();
-  }
-
+  // One grouped server-only read replaces a HEAD count for every category.
+  const supabase = createServiceClient();
+  if (!supabase) throw new Error("Category count service unavailable");
+  const { data, error } = await supabase.rpc("storefront_category_product_counts", {}, { get: true });
+  if (error) throw new Error(`Category counts unavailable: ${error.message}`);
   const counts: Record<string, number> = {};
-  const chunkSize = 8;
-  for (let index = 0; index < categoryRows.length; index += chunkSize) {
-    const chunk = categoryRows.slice(index, index + chunkSize);
-    const chunkCounts = await Promise.all(
-      chunk.map(async (row) => {
-        const id = String(row.id);
-        let query = supabase
-          .from("products")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "active")
-          .eq("category_id", id)
-          .not("image_url", "is", null);
-
-        if (isSoftDeleteColumnAvailable()) {
-          query = query.is("deleted_at", null);
-        }
-
-        const { count, error } = await query;
-        if (error) {
-          return [id, 0] as const;
-        }
-        return [id, count ?? 0] as const;
-      }),
-    );
-
-    for (const [id, count] of chunkCounts) {
-      counts[id] = count;
-    }
+  for (const row of data ?? []) {
+    if (row.category_id) counts[String(row.category_id)] = Number(row.product_count);
   }
-
   return counts;
 }
 
 export async function getCategoryProductCounts(): Promise<Record<string, number>> {
   return unstable_cache(
     fetchCategoryProductCountsFromSource,
-    ["storefront-category-product-counts"],
+    ["storefront-category-product-counts", "grouped-v2"],
     {
       revalidate: CACHE_REVALIDATE_SECONDS,
       tags: [STOREFRONT_CATEGORY_PRODUCT_COUNTS_CACHE_TAG],
@@ -1340,13 +1306,18 @@ export async function getProducts(
     ];
 
     return unstable_cache(
-      async () =>
-        getProducts({
+      async () => {
+        const result = await getProducts({
           ...options,
           audience: "guest",
           skipCache: true,
           usePublicClient: true,
-        }),
+        });
+        // Throw so a transient outage cannot replace a healthy cached catalog
+        // with a successful-looking empty result for another 15 minutes.
+        if (result.meta.error) throw new Error(result.meta.error);
+        return result;
+      },
       cacheKey,
       {
         revalidate: CACHE_REVALIDATE_SECONDS,
@@ -2194,9 +2165,7 @@ async function fetchProductsByIdentifierBatch(
   }
 
   const result = await query;
-  if (result.error) {
-    return [];
-  }
+  if (result.error) throw new Error(result.error.message);
 
   return (result.data ?? []) as unknown as Record<string, unknown>[];
 }
@@ -2204,7 +2173,7 @@ async function fetchProductsByIdentifierBatch(
 const cachedPublicPriorityProducts = unstable_cache(async (limit: number) => {
   const result = await fetchPriorityBrandProductsFromSource(limit, "guest");
   return { ...result, products: toStorefrontProducts(result.products, "guest") };
-}, [STOREFRONT_PRIORITY_PRODUCTS_CACHE_TAG, "public-home-external-selection-v6", curatedBestSellers.checked], {
+}, [STOREFRONT_PRIORITY_PRODUCTS_CACHE_TAG, "public-home-external-selection-v7-outage-safe", curatedBestSellers.checked], {
   revalidate: CACHE_REVALIDATE_SECONDS,
   tags: [STOREFRONT_PRIORITY_PRODUCTS_CACHE_TAG, STOREFRONT_PRODUCTS_CACHE_TAG],
 });
@@ -2254,13 +2223,8 @@ async function fetchHomepageProductsFromDatabase(
   }
 
   const { data, error } = await query;
-  if (error || !data) {
-    return {
-      products: [],
-      totalCount: 0,
-      meta: { source: "database", configured: true },
-    };
-  }
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Homepage product data unavailable");
 
   const products = (
     await hydrateProductLocaleNames(
@@ -2358,6 +2322,7 @@ async function fetchPriorityBrandProductsFromSource(
 
   // Admin-selected best products must not disappear behind the supplier priority list.
   const bestResult = await bestPending;
+  if (bestResult.error) throw new Error(bestResult.error.message);
   if (!bestResult.error && bestResult.data?.length) {
     const bestProducts = await hydrateProductLocaleNames(supabase,
       (bestResult.data as unknown as Record<string, unknown>[]).map(mapProductWithRelations));
@@ -2698,7 +2663,11 @@ export async function getProductBrands(): Promise<{
   meta: FetchMeta;
 }> {
   return unstable_cache(
-    fetchProductBrandsFromSource,
+    async () => {
+      const result = await fetchProductBrandsFromSource();
+      if (result.meta.error) throw new Error(result.meta.error);
+      return result;
+    },
     ["storefront-product-brands", "distinct-rpc-v3"],
     {
       revalidate: CACHE_REVALIDATE_SECONDS,
