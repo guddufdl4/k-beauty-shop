@@ -1144,3 +1144,32 @@ html.view-mode-mobile body:has(.refresh-home) header .relative.mx-auto.w-full {
   font-weight: 500;
   letter-spacing: -2px;
 }
+
+body:has(.refresh-home) .store-footer {
+  background: #fafaf7;
+  border-top: 0;
+}
+body:has(.refresh-home) .store-footer > div:nth-child(2) {
+  display: none;
+}
+body:has(.refresh-home) .store-footer > div.grid {
+  width: min(100% - 80px, 1360px);
+  max-width: none;
+  margin-inline: auto;
+  padding: 54px 0;
+}
+body:has(.refresh-home) .store-footer > div.grid h3 {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+body:has(.refresh-home) .store-footer > div.grid p,
+body:has(.refresh-home) .store-footer > div.grid a {
+  font-size: 12px;
+  line-height: 1.9;
+}
+@media (max-width: 760px) {
+  body:has(.refresh-home) .store-footer > div.grid {
+    width: calc(100% - 36px);
+    padding-block: 35px;
+  }
+}
