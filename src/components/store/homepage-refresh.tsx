@@ -2,6 +2,7 @@ import Image, { getImageProps } from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getHomepageRefreshCopy } from "@/lib/store/homepage-refresh-copy";
+import { getEnglishAssortmentCopy } from "@/lib/store/english-assortment-copy";
 import { getNavBrandGroups } from "@/lib/supabase/brand-hub";
 import { buildProductsHref } from "@/lib/store/products-url";
 import {
@@ -92,6 +93,7 @@ export async function HomepageRefresh({
   signInToViewPriceLabel,
 }: Props) {
   const copy = getHomepageRefreshCopy(locale);
+  const assortment = getEnglishAssortmentCopy(locale);
   const [brandGroups, trust] = await Promise.all([
     getNavBrandGroups(),
     getTranslations("home.trust"),
@@ -100,10 +102,18 @@ export async function HomepageRefresh({
   const campaigns = slides.filter((slide) => slide.src);
   const lead = campaigns[0];
   const leadBrand = lead?.copy?.badge || lead?.brandLabel || "HMT KOREA";
-  const categoryItems = pickStorefrontNavCategories(categories).filter(
+  const navCategories = pickStorefrontNavCategories(categories);
+  const categoryItems = navCategories.filter(
     (category) =>
       ["skincare", "suncare", "makeup", "mask-pack"].includes(category.slug),
   );
+  const additionalCategories = assortment
+    ? navCategories.filter(
+        (category) =>
+          category.is_active &&
+          (category.slug === "haircare" || category.slug === "bodycare"),
+      )
+    : [];
   const categoryImages = resolveHomeCategoryImageUrls(
     products,
     categories,
@@ -317,7 +327,7 @@ export async function HomepageRefresh({
         </section>
       )}
 
-      {categoryItems.length > 0 && (
+      {(categoryItems.length > 0 || additionalCategories.length > 0) && (
         <section
           className="refresh-categories refresh-container"
           aria-labelledby="refresh-categories-title"
@@ -325,44 +335,77 @@ export async function HomepageRefresh({
           <div className="refresh-section-heading">
             <div>
               <p className="refresh-eyebrow">{copy.categoriesLabel}</p>
-              <h2 id="refresh-categories-title">{copy.categoriesTitle}</h2>
+              <h2 id="refresh-categories-title">
+                {assortment?.title ?? copy.categoriesTitle}
+              </h2>
             </div>
             <Link
               href="/categories"
               className="refresh-circle-link"
-              aria-label={copy.categoriesTitle}
+              aria-label={assortment?.directoryLink ?? copy.categoriesTitle}
             >
               <Arrow diagonal />
             </Link>
           </div>
-          <div className="refresh-category-grid">
-            {categoryItems.map((category, index) => (
-              <Link
-                key={category.id}
-                prefetch={false}
-                href={buildProductsHref({ category: category.slug })}
-                className={`refresh-category refresh-category-${index}`}
-              >
-                <div className="refresh-category-top">
-                  <span>0{index + 1}</span>
-                  <Arrow diagonal />
-                </div>
-                <div className="refresh-category-image">
-                  <Image
-                    src={
-                      categoryImages[category.slug] ||
-                      getCategoryPlaceholderUrl(category.slug)
-                    }
-                    alt=""
-                    fill
-                    sizes="(max-width: 600px) 45vw, 22vw"
-                    className="object-contain"
-                  />
-                </div>
-                <h3>{getLocalizedCategoryName(category, locale)}</h3>
-              </Link>
-            ))}
-          </div>
+          {assortment ? (
+            <p className="refresh-assortment-intro">{assortment.intro}</p>
+          ) : null}
+          {categoryItems.length > 0 ? (
+            <div className="refresh-category-grid">
+              {categoryItems.map((category, index) => (
+                <Link
+                  key={category.id}
+                  prefetch={false}
+                  href={buildProductsHref({ category: category.slug })}
+                  className={`refresh-category refresh-category-${index}`}
+                >
+                  <div className="refresh-category-top">
+                    <span>0{index + 1}</span>
+                    <Arrow diagonal />
+                  </div>
+                  <div className="refresh-category-image">
+                    <Image
+                      src={
+                        categoryImages[category.slug] ||
+                        getCategoryPlaceholderUrl(category.slug)
+                      }
+                      alt=""
+                      fill
+                      sizes="(max-width: 600px) 45vw, 22vw"
+                      className="object-contain"
+                    />
+                  </div>
+                  <h3>{getLocalizedCategoryName(category, locale)}</h3>
+                  {assortment?.descriptions[category.slug] ? (
+                    <p className="refresh-assortment-description">
+                      {assortment.descriptions[category.slug]}
+                    </p>
+                  ) : null}
+                </Link>
+              ))}
+            </div>
+          ) : null}
+          {assortment && additionalCategories.length > 0 ? (
+            <nav
+              className="refresh-assortment-extra"
+              aria-label={assortment.additionalLabel}
+            >
+              <span>{assortment.additionalLabel}</span>
+              <ul>
+                {additionalCategories.map((category) => (
+                  <li key={category.id}>
+                    <Link
+                      prefetch={false}
+                      href={buildProductsHref({ category: category.slug })}
+                    >
+                      {assortment.additionalLinks[category.slug]}
+                      <Arrow diagonal />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
         </section>
       )}
 

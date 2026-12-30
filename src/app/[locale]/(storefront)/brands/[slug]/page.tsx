@@ -29,6 +29,10 @@ import { breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { getBrandSeo } from "@/lib/seo/catalog-copy";
 import { NOINDEX_FOLLOW } from "@/lib/seo/constants";
 import {
+  ENGLISH_BUYER_RESOURCES,
+  showEnglishBrandBuyerResources,
+} from "@/lib/seo/english-buyer-resources";
+import {
   getBrandHubCategoryTabs,
   getBrandHubLogoUrl,
   getRelatedBrandHubEntries,
@@ -315,7 +319,21 @@ export default async function BrandHubPage({ params, searchParams }: BrandHubPag
         <h2 className="text-lg font-semibold">{entry.displayName} · {tCheckout("tradeNoteTitle")}</h2>
         <p className="mt-2 text-sm text-zinc-600">{tCheckout("brandMinimum")}</p>
         <ol className="mt-5 grid gap-5 sm:grid-cols-3">{[1,2,3].map(step=><li key={step}><h3 className="font-medium">{step}. {tGuide(`about${step}Title`)}</h3><p className="mt-2 text-sm leading-relaxed text-zinc-600">{tGuide(`about${step}Body`)}</p></li>)}</ol>
-        <Link href="/order-guide" className="mt-5 inline-block min-h-11 py-3 text-sm font-medium text-rose-600 underline">{tCheckout("nextStepsTitle")} →</Link>
+        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1">
+          <Link href="/order-guide" className="inline-block min-h-11 py-3 text-sm font-medium text-rose-600 underline">{tCheckout("nextStepsTitle")} →</Link>
+          {showEnglishBrandBuyerResources({
+            locale,
+            page: currentPage,
+            category: categoryFilter,
+            totalCount,
+            countAvailable: meta.countAvailable,
+            error: meta.error,
+          }) ? (
+            <Link href={ENGLISH_BUYER_RESOURCES.homeLink.href} className="inline-block min-h-11 py-3 text-sm font-medium text-rose-600 underline">
+              {ENGLISH_BUYER_RESOURCES.homeLink.label}
+            </Link>
+          ) : null}
+        </div>
       </section>
       <BrandHubWholesaleCta
         needQuoteLabel={t("needQuote", { brand: entry.displayName })}

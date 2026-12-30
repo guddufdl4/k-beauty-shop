@@ -33,6 +33,10 @@ import {
   getProductsIndexSeo,
 } from "@/lib/seo/catalog-copy";
 import { NOINDEX_FOLLOW } from "@/lib/seo/constants";
+import {
+  ENGLISH_BUYER_RESOURCES,
+  showEnglishCatalogBuyerResources,
+} from "@/lib/seo/english-buyer-resources";
 import { buildProductsHref } from "@/lib/store/products-url";
 import type { AppLocale } from "@/i18n/routing";
 
@@ -222,6 +226,17 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const categoryIntro = categoryBodyParagraphs[0] ?? "";
   const categoryFollowUpParagraphs = categoryBodyParagraphs.slice(1);
   const showCategoryLandingSeo = Boolean(categorySeo && paginationPage === 1);
+  const showBuyerResources = showEnglishCatalogBuyerResources({
+    locale,
+    page: currentPage,
+    category: categorySlug,
+    search: searchTerm,
+    brand: brandFilter,
+    sort: sortQuery,
+    totalCount,
+    countAvailable: meta.countAvailable,
+    error: meta.error,
+  });
 
   return (
     <main className="catalog-results-page mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 sm:py-10">
@@ -358,7 +373,19 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             </>
           )}
 
-          {showCategoryLandingSeo && categoryFollowUpParagraphs.length > 0 ? (
+          {showBuyerResources ? (
+            <CatalogSeoCopy
+              heading={ENGLISH_BUYER_RESOURCES.heading}
+              paragraphs={[
+                ...categoryFollowUpParagraphs,
+                ENGLISH_BUYER_RESOURCES.paragraph,
+              ]}
+              links={[
+                ENGLISH_BUYER_RESOURCES.homeLink,
+                ENGLISH_BUYER_RESOURCES.guideLink,
+              ]}
+            />
+          ) : showCategoryLandingSeo && categoryFollowUpParagraphs.length > 0 ? (
             <CatalogSeoCopy
               paragraphs={categoryFollowUpParagraphs}
               links={[

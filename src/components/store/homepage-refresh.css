@@ -544,6 +544,54 @@
   letter-spacing: -0.5px;
   line-height: 1.4;
 }
+.refresh-home .refresh-assortment-intro {
+  max-width: 780px;
+  margin: 16px 0 0;
+  color: #62645b;
+  font-size: 13px;
+  line-height: 1.85;
+}
+.refresh-home .refresh-assortment-description {
+  margin: 12px 0 0;
+  color: #62645b;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.refresh-home .refresh-assortment-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 28px;
+  margin-top: 25px;
+  padding-top: 18px;
+  border-top: 1px solid #dfdfd9;
+}
+.refresh-assortment-extra > span {
+  color: #62645b;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.refresh-assortment-extra ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.refresh-assortment-extra a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 12px;
+  line-height: 1.7;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.refresh-assortment-extra a:hover {
+  color: var(--refresh-pink);
+}
 .refresh-operations {
   background: var(--refresh-paper);
   padding-block: 70px;

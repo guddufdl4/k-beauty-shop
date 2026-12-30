@@ -13,12 +13,12 @@ const handleI18nRouting = createIntlMiddleware(routing);
 function routeStorefront(request: NextRequest): NextResponse {
   const response = handleI18nRouting(request);
   const isRootHome = request.nextUrl.pathname === "/";
-  // The root homepage and legacy catalog have stable destinations. Other routes
-  // and any future language negotiation retain next-intl's redirect behavior.
+  // The root homepage and legacy product/brand catalog have stable destinations.
+  // Other routes and future language negotiation retain next-intl's behavior.
   if (
     routing.localeDetection !== false ||
     !["GET", "HEAD"].includes(request.method) ||
-    (!isRootHome && !/^\/products(?:\/|$)/.test(request.nextUrl.pathname)) ||
+    (!isRootHome && !/^\/(?:products|brands)(?:\/|$)/.test(request.nextUrl.pathname)) ||
     response.status !== 307
   ) {
     return response;
