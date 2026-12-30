@@ -1,11 +1,18 @@
 import { routing } from "@/i18n/routing";
 import { SEO_BRAND_NAME } from "@/lib/seo/constants";
-import { PUBLIC_STORE_NAME, absoluteLocaleUrl, resolveSiteUrl } from "@/lib/site-url";
+import {
+  PUBLIC_STORE_NAME,
+  absoluteLocaleUrl,
+  resolveSiteUrl,
+} from "@/lib/site-url";
 import type { PublicSiteContact } from "@/lib/site-settings";
 
 type JsonLd = Record<string, unknown>;
 
-export function organizationJsonLd(contact: PublicSiteContact, description: string): JsonLd {
+export function organizationJsonLd(
+  contact: PublicSiteContact,
+  description: string,
+): JsonLd {
   const siteUrl = resolveSiteUrl();
   const sameAs = [contact.instagram_url, contact.facebook_url].filter(
     (value): value is string => Boolean(value?.trim()),
@@ -73,7 +80,8 @@ export function breadcrumbJsonLd(
   };
 }
 
-export function productJsonLd(input: {
+/** Quotation-only catalog pages have no public selling offer or customer ratings. */
+export function catalogItemPageJsonLd(input: {
   locale: string;
   name: string;
   brand: string;
@@ -82,63 +90,76 @@ export function productJsonLd(input: {
   sku?: string | null;
   barcode?: string | null;
   image?: string | null;
-  categoryName?: string | null;
-  origin?: string | null;
-  volume?: string | null;
-  moq?: number | null;
 }): JsonLd {
   const url = absoluteLocaleUrl(input.locale, `/products/${input.slug}`);
-  const additionalProperty: JsonLd[] = [];
-
-  if (input.volume?.trim()) {
-    additionalProperty.push({
+  const identifiers: JsonLd[] = [];
+  const sku = input.sku?.trim();
+  if (sku && !/^(none|null|undefined)$/i.test(sku)) {
+    identifiers.push({
       "@type": "PropertyValue",
-      name: "Size",
-      value: input.volume.trim(),
+      propertyID: "SKU",
+      value: sku,
     });
-  }
-  if (input.moq != null && Number.isFinite(input.moq) && input.moq > 0) {
-    additionalProperty.push({
-      "@type": "PropertyValue",
-      name: "MOQ",
-      value: String(input.moq),
-    });
-  }
-
-  const jsonLd: JsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: input.name,
-    description: input.description,
-    url,
-    brand: {
-      "@type": "Brand",
-      name: input.brand,
-    },
-  };
-
-  if (input.image) {
-    jsonLd.image = [input.image];
   }
   const gtin = input.barcode?.trim() ?? "";
   if (/^(?:[0-9]{8}|[0-9]{12}|[0-9]{13}|[0-9]{14})$/.test(gtin)) {
     const digits = [...gtin].map(Number);
     const check = digits.pop();
-    const sum = digits.reverse().reduce((total, digit, index) => total + digit * (index % 2 === 0 ? 3 : 1), 0);
-    if ((10 - sum % 10) % 10 === check) jsonLd[`gtin${gtin.length}`] = gtin;
+    const sum = digits
+      .reverse()
+      .reduce(
+        (total, digit, index) => total + digit * (index % 2 === 0 ? 3 : 1),
+        0,
+      );
+    if ((10 - (sum % 10)) % 10 === check) {
+      identifiers.push({
+        "@type": "PropertyValue",
+        propertyID: `GTIN-${gtin.length}`,
+        value: gtin,
+      });
+    }
   }
-  if (input.sku?.trim() && !/^(none|null|undefined)$/i.test(input.sku.trim())) {
-    jsonLd.sku = input.sku.trim();
-  }
-  if (input.categoryName?.trim()) {
-    jsonLd.category = input.categoryName.trim();
-  }
-  if (input.origin?.trim()) {
-    jsonLd.countryOfOrigin = input.origin.trim();
-  }
-  if (additionalProperty.length > 0) {
-    jsonLd.additionalProperty = additionalProperty;
+  let image: string | undefined;
+  if (input.image?.trim()) {
+    try {
+      const candidate = new URL(input.image.trim(), resolveSiteUrl());
+      if (candidate.protocol === "https:" || candidate.protocol === "http:")
+        image = candidate.href;
+    } catch {
+      /* Omit malformed catalog artwork. */
+    }
   }
 
-  return jsonLd;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemPage",
+    "@id": `${url}#webpage`,
+    name: input.name,
+    description: input.description,
+    url,
+    inLanguage: input.locale,
+    isPartOf: { "@id": `${resolveSiteUrl()}/#website` },
+    publisher: { "@id": `${resolveSiteUrl()}/#organization` },
+    ...(input.brand.trim()
+      ? { about: { "@type": "Brand", name: input.brand.trim() } }
+      : {}),
+    ...(image
+      ? {
+          primaryImageOfPage: {
+            "@type": "ImageObject",
+            url: image,
+            contentUrl: image,
+          },
+        }
+      : {}),
+    mainEntity: {
+      "@type": "Thing",
+      "@id": `${url}#catalog-item`,
+      name: input.name,
+      description: input.description,
+      url,
+      ...(image ? { image } : {}),
+      ...(identifiers.length ? { identifier: identifiers } : {}),
+    },
+  };
 }

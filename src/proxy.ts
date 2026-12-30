@@ -10,6 +10,37 @@ import { isStorefrontNavSlug } from "@/lib/store/category-taxonomy";
 
 const handleI18nRouting = createIntlMiddleware(routing);
 
+function routeStorefront(request: NextRequest): NextResponse {
+  const response = handleI18nRouting(request);
+  // Legacy catalog URLs have one stable destination; language negotiation stays
+  // with next-intl for all other routes and whenever locale detection is enabled.
+  if (
+    routing.localeDetection !== false ||
+    !["GET", "HEAD"].includes(request.method) ||
+    !/^\/products(?:\/|$)/.test(request.nextUrl.pathname) ||
+    response.status !== 307
+  ) {
+    return response;
+  }
+
+  const location = response.headers.get("location");
+  if (!location) return response;
+  const destination = new URL(location, request.url);
+  const expectedPath = `/${routing.defaultLocale}${request.nextUrl.pathname}`;
+  if (
+    destination.origin !== request.nextUrl.origin ||
+    destination.pathname !== expectedPath ||
+    destination.search !== request.nextUrl.search
+  ) {
+    return response;
+  }
+
+  const headers = new Headers(response.headers);
+  // A refresh may attach session cookies later. Keep the redirect out of caches.
+  headers.set("Cache-Control", "private, no-store");
+  return new NextResponse(null, { status: 308, headers });
+}
+
 function hasSupabaseAuthCookie(
   cookies: Array<{ name: string; value: string }>,
 ): boolean {
@@ -34,7 +65,7 @@ export async function proxy(request: NextRequest) {
         response.cookies.getAll().forEach((cookie) => blocked.cookies.set(cookie));
         return blocked;
       }
-      const routed = pathname.startsWith("/api/") ? response : handleI18nRouting(request);
+      const routed = pathname.startsWith("/api/") ? response : routeStorefront(request);
       response.cookies.getAll().forEach((cookie) => routed.cookies.set(cookie));
       return routed;
     }
@@ -63,7 +94,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const intlResponse = handleI18nRouting(request);
+  const intlResponse = routeStorefront(request);
 
   if (!hasSupabaseAuthCookie(request.cookies.getAll())) {
     return intlResponse;

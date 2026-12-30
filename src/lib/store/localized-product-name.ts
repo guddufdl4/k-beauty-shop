@@ -1,4 +1,8 @@
-import { collapseRepeatedBrandPrefix, formatStorefrontDisplayTitle, isRedundantProductDescription } from "@/lib/store/product-copy";
+import {
+  collapseRepeatedBrandPrefix,
+  formatStorefrontDisplayTitle,
+  isRedundantProductDescription,
+} from "@/lib/store/product-copy";
 import { getVerifiedProductDescription } from "@/lib/store/verified-product-descriptions";
 import { hangulProductNameToEnglish } from "@/lib/store/hangul-product-english";
 
@@ -29,7 +33,9 @@ function normalizeHeaderKey(header: string): string {
 
 function isLatinName(text: string): boolean {
   const trimmed = text.trim();
-  return Boolean(trimmed) && /[A-Za-z]/.test(trimmed) && !containsHangul(trimmed);
+  return (
+    Boolean(trimmed) && /[A-Za-z]/.test(trimmed) && !containsHangul(trimmed)
+  );
 }
 
 function cleanName(value: string, brand?: string | null): string {
@@ -38,7 +44,12 @@ function cleanName(value: string, brand?: string | null): string {
 
 function isNameHeader(normalized: string): boolean {
   if (!normalized) return false;
-  if (normalized === "제품명" || normalized === "상품명" || normalized === "name" || normalized === "product") {
+  if (
+    normalized === "제품명" ||
+    normalized === "상품명" ||
+    normalized === "name" ||
+    normalized === "product"
+  ) {
     return true;
   }
   return (
@@ -69,7 +80,9 @@ function classifyNameHeader(
 
   const koreanHint =
     base === "kr" ||
-    /korean|kor\b|국문|namekr|productkr|productnamekr|상품명|제품명/.test(base) ||
+    /korean|kor\b|국문|namekr|productkr|productnamekr|상품명|제품명/.test(
+      base,
+    ) ||
     (base.endsWith("kr") && !base.includes("eng"));
   const englishHint =
     base === "en" ||
@@ -86,7 +99,10 @@ function pickBetter(current: string | null, next: string): string {
   return next.length > current.length ? next : current;
 }
 
-export function resolveProductNamePair(product: NamedProduct): { en: string | null; ko: string | null } {
+export function resolveProductNamePair(product: NamedProduct): {
+  en: string | null;
+  ko: string | null;
+} {
   let en: string | null = product.name_en?.trim() || null;
   let ko: string | null = product.name_ko?.trim() || null;
   const brand = product.brand ?? null;
@@ -104,7 +120,8 @@ export function resolveProductNamePair(product: NamedProduct): { en: string | nu
       // fallback can mistakenly select the Volume cell (e.g. "1000 ml").
       for (const line of String(raw ?? "").split(/[\r\n]+/)) {
         const candidate = cleanName(line, brand);
-        if (candidate && isLatinName(candidate) && /[a-z]{3}/i.test(candidate)) en = pickBetter(en, candidate);
+        if (candidate && isLatinName(candidate) && /[a-z]{3}/i.test(candidate))
+          en = pickBetter(en, candidate);
       }
       const value = cleanName(String(raw ?? ""), brand);
       if (!value) return;
@@ -180,7 +197,10 @@ function latinNameFallback(product: NamedProduct): string {
       return cleanName(translated, brand);
     }
     if (translated) {
-      const stripped = cleanName(translated.replace(/[\u3131-\u318e\uac00-\ud7a3]+/g, " "), brand);
+      const stripped = cleanName(
+        translated.replace(/[\u3131-\u318e\uac00-\ud7a3]+/g, " "),
+        brand,
+      );
       if (stripped && isLatinName(stripped)) {
         return stripped;
       }
@@ -193,15 +213,25 @@ function latinNameFallback(product: NamedProduct): string {
   return "K-Beauty product";
 }
 
-export function getLocalizedProductName(product: NamedProduct, locale: string): string {
+export function getLocalizedProductName(
+  product: NamedProduct,
+  locale: string,
+): string {
   const { en, ko } = resolveProductNamePair(product);
   const raw = isKoreanLocale(locale)
     ? ko || product.name
     : en || latinNameFallback(product);
-  return formatStorefrontDisplayTitle(raw.replace(/Niacinmade/gi, "Niacinamide"), product.brand, extractProductVolume(product));
+  return formatStorefrontDisplayTitle(
+    raw.replace(/Niacinmade/gi, "Niacinamide"),
+    product.brand,
+    extractProductVolume(product),
+  );
 }
 
-export function getKoreanProductSubtitle(product: NamedProduct, englishName: string): string | null {
+export function getKoreanProductSubtitle(
+  product: NamedProduct,
+  englishName: string,
+): string | null {
   const { ko } = resolveProductNamePair(product);
   const korean = ko?.trim();
   if (!korean || containsHangul(englishName) || !containsHangul(korean)) {
@@ -219,7 +249,11 @@ export function getKoreanProductSubtitle(product: NamedProduct, englishName: str
 }
 
 function isVolumeHeader(normalized: string): boolean {
-  if (!normalized || normalized.includes("inbox") || normalized.includes("outbox")) {
+  if (
+    !normalized ||
+    normalized.includes("inbox") ||
+    normalized.includes("outbox")
+  ) {
     return false;
   }
   if (
@@ -238,15 +272,83 @@ function isVolumeHeader(normalized: string): boolean {
   return normalized.includes("volume") || normalized.endsWith("용량");
 }
 
-function formatVolumeValue(raw: string, headerNormalized: string): string | null {
-  const trimmed = String(raw ?? "").replace(/\s+/g, " ").trim();
+// A unit must end before an English word; “70 GLOW” is not “70 g”.
+// Keep compact pack notation such as “5gx10” alongside “5g*10”.
+const VOLUME_LABEL_WITH_UNIT =
+  /\d+(?:[.,]\d+)?\s*(?:ml|㎖|g|kg|oz|fl\.?\s*oz|l|ℓ|mg|ea|pcs)(?=$|[^a-z]|x(?=\s*\d))/i;
+const SINGLE_VOLUME_LABEL =
+  /^(\d+(?:[.,]\d+)?)\s*(ml|㎖|g|kg|oz|fl\.?\s*oz|l|ℓ|mg|ea|pcs)$/i;
+
+/** Repair a previously imported word prefix only with explicit name evidence. */
+function correctedWordPrefixVolume(
+  raw: string,
+  product: NamedProduct,
+): string | null {
+  const stored = raw.trim().match(SINGLE_VOLUME_LABEL);
+  if (!stored) return null;
+  const escape = (value: string) =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const amountPattern = escape(stored[1]).replace(/\\[.,]/g, "[.,]");
+  const unitPattern = /^fl/i.test(stored[2])
+    ? "fl\\.?\\s*oz"
+    : escape(stored[2]);
+  const wordPrefix = new RegExp(
+    `(?:^|[^\\d.,])${amountPattern}\\s*${unitPattern}(?=[a-z])(?!x\\s*\\d)`,
+    "i",
+  );
+  const names = [product.name, product.name_en, product.name_ko].filter(
+    (value): value is string =>
+      typeof value === "string" &&
+      Boolean(value.trim()) &&
+      !SINGLE_VOLUME_LABEL.test(value.trim()),
+  );
+  for (const [header, value] of Object.entries(product.source_row ?? {})) {
+    if (
+      typeof value === "string" &&
+      isNameHeader(normalizeHeaderKey(header)) &&
+      !SINGLE_VOLUME_LABEL.test(value.trim())
+    )
+      names.push(value);
+  }
+  if (!names.some((name) => wordPrefix.test(name))) return null;
+
+  const sizeKey = (amount: string, unit: string) =>
+    `${Number(amount.replace(",", "."))}:${unit.toLowerCase().replace(/[.\s]/g, "").replace("㎖", "ml").replace("ℓ", "l")}`;
+  const storedKey = sizeKey(stored[1], stored[2]);
+  const alternatives = new Map<string, string>();
+  for (const name of names) {
+    for (const match of name.matchAll(
+      new RegExp(VOLUME_LABEL_WITH_UNIT.source, "gi"),
+    )) {
+      const size = match[0].trim();
+      const parts = size.match(SINGLE_VOLUME_LABEL);
+      if (!parts) continue;
+      const key = sizeKey(parts[1], parts[2]);
+      // An actual 70g token corroborates the stored value, even if another name
+      // also contains 70 GLOW. Do not replace valid weights or multi-size kits.
+      if (key === storedKey) return null;
+      if (!/^(?:mg|ea|pcs)$/i.test(parts[2])) alternatives.set(key, size);
+    }
+  }
+  return alternatives.size === 1
+    ? (alternatives.values().next().value ?? null)
+    : null;
+}
+
+function formatVolumeValue(
+  raw: string,
+  headerNormalized: string,
+): string | null {
+  const trimmed = String(raw ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!trimmed || trimmed === "0" || trimmed === "-" || trimmed === ".") {
     return null;
   }
   if (trimmed.length > 48) {
     return null;
   }
-  if (/\d+(?:[.,]\d+)?\s*(ml|㎖|g|kg|oz|fl\.?\s*oz|l|ℓ|mg|ea|pcs)/i.test(trimmed)) {
+  if (VOLUME_LABEL_WITH_UNIT.test(trimmed)) {
     return trimmed;
   }
   if (/^\d+(?:[.,]\d+)?$/.test(trimmed)) {
@@ -263,9 +365,14 @@ function formatVolumeValue(raw: string, headerNormalized: string): string | null
 }
 
 function volumeFromProductName(product: NamedProduct): string | null {
-  for (const text of [product.short_description, product.name, product.name_en, product.name_ko]) {
+  for (const text of [
+    product.short_description,
+    product.name,
+    product.name_en,
+    product.name_ko,
+  ]) {
     const match = String(text ?? "").match(
-      /(\d+(?:[.,]\d+)?\s*(?:ml|㎖|g|kg|oz|fl\.?\s*oz|l|ℓ))\b/i,
+      /(\d+(?:[.,]\d+)?\s*(?:ml|㎖|g|kg|oz|fl\.?\s*oz|l|ℓ))(?=$|[^a-z]|x(?=\s*\d))/i,
     );
     if (match?.[1]) {
       return match[1].replace(/\s+/g, " ").trim();
@@ -278,7 +385,7 @@ function looksLikeVolumeLabel(value: string): boolean {
   if (!value || value.length > 48) {
     return false;
   }
-  if (/\d+(?:[.,]\d+)?\s*(ml|㎖|g|kg|oz|fl\.?\s*oz|l|ℓ|mg|ea|pcs)/i.test(value)) {
+  if (VOLUME_LABEL_WITH_UNIT.test(value)) {
     return true;
   }
   return /^\d+(?:[.,]\d+)?$/.test(value);
@@ -287,7 +394,11 @@ function looksLikeVolumeLabel(value: string): boolean {
 export function extractProductVolume(product: NamedProduct): string | null {
   const stored = product.short_description?.trim() || "";
   if (stored && looksLikeVolumeLabel(stored)) {
-    return formatVolumeValue(stored, "gml") ?? stored;
+    return (
+      correctedWordPrefixVolume(stored, product) ??
+      formatVolumeValue(stored, "gml") ??
+      stored
+    );
   }
 
   const source = product.source_row;
@@ -302,7 +413,9 @@ export function extractProductVolume(product: NamedProduct): string | null {
       }
       const formatted = formatVolumeValue(String(raw ?? ""), normalized);
       if (formatted) {
-        return formatted;
+        return (
+          correctedWordPrefixVolume(String(raw ?? ""), product) ?? formatted
+        );
       }
     }
   }
@@ -310,15 +423,24 @@ export function extractProductVolume(product: NamedProduct): string | null {
   return volumeFromProductName(product);
 }
 
-export function getLocalizedProductDescription(product: NamedProduct, locale: string): string | null {
+export function getLocalizedProductDescription(
+  product: NamedProduct,
+  locale: string,
+): string | null {
   const existing = storefrontTextForLocale(product.description, locale);
-  return existing && !isRedundantProductDescription(existing, product.name, product.brand ?? "")
-    ? existing : getVerifiedProductDescription(product, locale) ?? existing;
+  return existing &&
+    !isRedundantProductDescription(existing, product.name, product.brand ?? "")
+    ? existing
+    : (getVerifiedProductDescription(product, locale) ?? existing);
 }
 
 export function withLocalizedNameFields<T extends NamedProduct>(
   product: T,
-): T & { name_en: string | null; name_ko: string | null; short_description: string | null } {
+): T & {
+  name_en: string | null;
+  name_ko: string | null;
+  short_description: string | null;
+} {
   const { en, ko } = resolveProductNamePair(product);
   return {
     ...product,
@@ -328,12 +450,17 @@ export function withLocalizedNameFields<T extends NamedProduct>(
   };
 }
 
-export function localizeStorefrontProduct<T extends NamedProduct>(product: T, locale: string): T {
-  const images = (product as T & { images?: Array<{ alt_text?: string | null }> }).images;
+export function localizeStorefrontProduct<T extends NamedProduct>(
+  product: T,
+  locale: string,
+): T {
+  const images = (
+    product as T & { images?: Array<{ alt_text?: string | null }> }
+  ).images;
   return {
     ...product,
     name: getLocalizedProductName(product, locale),
-    name_ko: isKoreanLocale(locale) ? product.name_ko ?? null : null,
+    name_ko: isKoreanLocale(locale) ? (product.name_ko ?? null) : null,
     description: getLocalizedProductDescription(product, locale),
     ingredients: storefrontTextForLocale(
       (product as T & { ingredients?: string | null }).ingredients,
@@ -366,12 +493,15 @@ export function localizeStorefrontProduct<T extends NamedProduct>(product: T, lo
   };
 }
 
-export function localizeStorefrontProducts<T extends NamedProduct>(products: T[], locale: string): T[] {
+export function localizeStorefrontProducts<T extends NamedProduct>(
+  products: T[],
+  locale: string,
+): T[] {
   return products.map((product) => localizeStorefrontProduct(product, locale));
 }
 
-export function omitProductSourceRow<T extends { source_row?: Record<string, unknown> | null }>(
-  product: T,
-): T {
+export function omitProductSourceRow<
+  T extends { source_row?: Record<string, unknown> | null },
+>(product: T): T {
   return { ...product, source_row: null };
 }

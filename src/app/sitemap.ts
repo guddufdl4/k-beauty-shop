@@ -44,7 +44,6 @@ const STATIC_PATHS: Array<{
   { path: "/brands", changeFrequency: "weekly", priority: 0.8 },
   { path: "/categories", changeFrequency: "weekly", priority: 0.8 },
   { path: "/about", changeFrequency: "monthly", priority: 0.5 },
-  { path: "/contact", changeFrequency: "monthly", priority: 0.5 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
   { path: "/shipping", changeFrequency: "monthly", priority: 0.4 },

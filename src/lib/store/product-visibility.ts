@@ -180,6 +180,8 @@ function projectPublicProduct(product: Product): PublicProduct {
     updated_at: named.updated_at,
     name_en: named.name_en,
     name_ko: named.name_ko,
+    meta_title: named.meta_title,
+    meta_description: named.meta_description,
   };
 }
 

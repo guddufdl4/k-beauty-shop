@@ -1,0 +1,149 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {register} = require('node:module');
+const ts = require('typescript');
+const {NextRequest, NextResponse} = require('next/server');
+
+// Next's bundler resolves this package import; native Node needs the extension.
+register('data:text/javascript,' + encodeURIComponent(`
+  export function resolve(specifier, context, nextResolve) {
+    return nextResolve(specifier === 'next/server' ? 'next/server.js' : specifier, context);
+  }
+`));
+
+function load(file, imports) {
+  const module = {exports: {}};
+  const source = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+  const code = ts.transpileModule(source, {
+    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true},
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(name => {
+    assert(Object.hasOwn(imports, name), `Unexpected dependency: ${name}`);
+    return imports[name];
+  }, module, module.exports);
+  return module.exports;
+}
+
+(async () => {
+  const {default: createMiddleware} = await import('next-intl/middleware');
+  const routingApi = await import('next-intl/routing');
+  const localeModule = load('src/i18n/routing.ts', {'next-intl/routing': routingApi});
+  const maintenance = load('src/lib/maintenance.ts', {'@/lib/supabase/config': {getPublicSupabaseConfig: () => null}});
+  const taxonomy = load('src/lib/store/category-taxonomy.ts', {});
+  const base = 'https://www.hmtkorea.com';
+  let enabled = false, admin = false, sessionCalls = 0, categoryCalls = 0;
+
+  function makeProxy(overrides = {}) {
+    const routing = {...localeModule.routing, ...overrides};
+    const imports = {
+      'next-intl/middleware': {__esModule: true, default: createMiddleware},
+      'next/server': {NextRequest, NextResponse},
+      '@/i18n/routing': {...localeModule, routing},
+      '@/lib/maintenance': {...maintenance, getMaintenanceSettings: async () => ({enabled, message: '', expectedEnd: null})},
+      '@/lib/supabase/middleware': {
+        async updateSession(request, response = NextResponse.next()) {
+          sessionCalls++;
+          response.cookies.set('sb-test-auth-token', 'refreshed-test-token', {httpOnly: true});
+          response.cookies.set('test-refresh-marker', 'preserved');
+          return response;
+        },
+        async isMaintenanceAdmin(request, response) {
+          response.cookies.set('test-maintenance-session', 'preserved', {httpOnly: true});
+          return admin;
+        },
+      },
+      '@/lib/supabase/service': {createPublicClient: () => ({from: () => {
+        categoryCalls++;
+        const query = {select() {return this;}, eq() {return this;}, async limit() {return {data: [], error: null};}};
+        return query;
+      }})},
+      '@/data/public-category-slugs.json': require('../src/data/public-category-slugs.json'),
+      '@/lib/store/category-taxonomy': taxonomy,
+    };
+    return {proxy: load('src/proxy.ts', imports).proxy, baseline: createMiddleware(routing)};
+  }
+
+  const {proxy, baseline} = makeProxy();
+  const request = (suffix, init = {}) => new NextRequest(base + suffix, init);
+  const sameHeaders = (before, after) => {
+    for (const [name, value] of before.headers) assert.equal(after.headers.get(name), value, name);
+  };
+  const catalogPaths = [
+    '/products/anua-rice-70-glow-milky-toner',
+    '/products?brand=Anua(X)&q=Rice+70&page=2&tag=a&tag=b',
+    '/products?category=skincare',
+  ];
+  let permanentCases = 0, explicitCases = 0;
+  for (const locale of localeModule.locales) {
+    for (const suffix of catalogPaths) {
+      const init = {method: permanentCases % 2 ? 'HEAD' : 'GET', headers: {cookie: `NEXT_LOCALE=${locale}`, 'accept-language': locale}};
+      const before = baseline(request(suffix, init));
+      const after = await proxy(request(suffix, init));
+      assert.equal(before.status, 307);
+      assert.equal(after.status, 308);
+      assert.equal(after.headers.get('location'), base + '/en' + suffix);
+      sameHeaders(before, after);
+      assert.equal(after.headers.get('cache-control'), 'private, no-store');
+      assert.equal((await proxy(new NextRequest(after.headers.get('location'), init))).status, 200, 'no redirect loop');
+      permanentCases++;
+    }
+    for (const suffix of ['', '/products', '/products/anua-rice-70-glow-milky-toner?qty=50']) {
+      const full = '/' + locale + suffix;
+      const init = {headers: {cookie: 'NEXT_LOCALE=ko', 'accept-language': 'ko'}};
+      const before = baseline(request(full, init)), after = await proxy(request(full, init));
+      assert.equal(after.status, before.status);
+      sameHeaders(before, after);
+      assert.equal(after.headers.get('location'), before.headers.get('location'));
+      explicitCases++;
+    }
+  }
+  assert.equal(sessionCalls, 0, 'anonymous routing does not refresh authentication');
+  for (const suffix of ['/', '/brands', '/about', '/contact', '/login', '/products-archive']) {
+    const before = baseline(request(suffix)), after = await proxy(request(suffix));
+    assert.equal(after.status, before.status);
+    sameHeaders(before, after);
+  }
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    assert.equal((await proxy(request('/products/sample?qty=50', {method}))).status, 307);
+  }
+  for (const suffix of ['/admin', '/admin/orders', '/api/private', '/auth/callback?code=test']) {
+    const before = sessionCalls;
+    const response = await proxy(request(suffix));
+    assert.equal(response.status, 200);
+    assert.equal(sessionCalls, before + 1);
+  }
+  const authenticated = await proxy(request('/products/sample?qty=50', {headers: {cookie: 'sb-test-auth-token=fake; NEXT_LOCALE=ko'}}));
+  assert.equal(authenticated.status, 308);
+  assert.equal(authenticated.cookies.get('NEXT_LOCALE').value, 'en');
+  assert.equal(authenticated.cookies.get('sb-test-auth-token').value, 'refreshed-test-token');
+  assert.equal(authenticated.cookies.get('sb-test-auth-token').httpOnly, true);
+  assert.equal(authenticated.cookies.get('test-refresh-marker').value, 'preserved');
+  assert.equal(authenticated.headers.get('cache-control'), 'private, no-store');
+  const notFound = await proxy(request('/products?category=definitely-not-a-category'));
+  assert.equal(notFound.status, 404);
+  assert.equal(notFound.headers.get('x-robots-tag'), 'noindex, follow');
+  assert.equal(categoryCalls, 1);
+
+  enabled = true;
+  assert.equal((await proxy(request('/products/sample'))).status, 503);
+  const blockedMember = await proxy(request('/products/sample', {headers: {cookie: 'sb-test-auth-token=fake'}}));
+  assert.equal(blockedMember.status, 503);
+  assert.equal(blockedMember.headers.get('retry-after'), '300');
+  assert.equal(blockedMember.cookies.get('test-maintenance-session').value, 'preserved');
+  admin = true;
+  const bypass = await proxy(request('/products/sample?qty=50', {headers: {cookie: 'sb-test-auth-token=fake'}}));
+  assert.equal(bypass.status, 308);
+  assert.equal(bypass.cookies.get('test-maintenance-session').value, 'preserved');
+  assert.equal((await proxy(request('/ko/products/sample', {headers: {cookie: 'sb-test-auth-token=fake'}}))).status, 200);
+  assert.equal((await proxy(request('/api/admin/settings'))).status, 200);
+  assert.equal((await proxy(request('/auth/callback'))).status, 200);
+  assert.equal((await proxy(request('/ko/login'))).status, 200);
+
+  enabled = false;
+  const negotiated = makeProxy({localeDetection: true}).proxy;
+  const localeRedirect = await negotiated(request('/products/sample', {headers: {cookie: 'NEXT_LOCALE=ko', 'accept-language': 'ko'}}));
+  assert.equal(localeRedirect.status, 307, 'future language negotiation must remain temporary');
+  assert.equal(localeRedirect.headers.get('location'), base + '/ko/products/sample');
+  console.log(`PASS ${permanentCases} permanent legacy catalog cases; ${explicitCases} explicit-locale cases; query preservation, no loops, cookies, auth refresh, maintenance, private routes, category 404s and negotiated-locale fallback.`);
+})().catch(error => {console.error(error); process.exitCode = 1;});

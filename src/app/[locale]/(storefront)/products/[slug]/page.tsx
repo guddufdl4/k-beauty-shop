@@ -43,16 +43,24 @@ import { getUsdKrwRate } from "@/lib/currency-rate";
 import { formatLocaleProductPrice } from "@/lib/utils";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getSessionProfile } from "@/lib/supabase/auth-helpers";
-import { getCategories, getProductBySlug, getProducts } from "@/lib/supabase/products";
+import {
+  getCategories,
+  getProductBySlug,
+  getProducts,
+} from "@/lib/supabase/products";
 import {
   canViewProductPrices,
   isPricedStorefrontProduct,
   resolveStorefrontAudience,
 } from "@/lib/store/product-visibility";
-import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo/json-ld";
+import { breadcrumbJsonLd, catalogItemPageJsonLd } from "@/lib/seo/json-ld";
 import { getProductSeo, productImageAlt } from "@/lib/seo/catalog-copy";
 import { buildProductsHref } from "@/lib/store/products-url";
-import { catalogTitleIncludesVolume, formatCatalogDate, formatOriginLabel } from "@/lib/store/origin-label";
+import {
+  catalogTitleIncludesVolume,
+  formatCatalogDate,
+  formatOriginLabel,
+} from "@/lib/store/origin-label";
 import { withReturnTo } from "@/lib/auth/return-to";
 import { isValidHmtProductCode } from "@/lib/supabase/product-code";
 
@@ -63,9 +71,15 @@ type ProductDetailPageProps = {
   searchParams: Promise<{ qty?: string }>;
 };
 
-export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: ProductDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const [locale, audience, t] = await Promise.all([getLocale(), resolveStorefrontAudience(), getTranslations("products")]);
+  const [locale, audience, t] = await Promise.all([
+    getLocale(),
+    resolveStorefrontAudience(),
+    getTranslations("products"),
+  ]);
   const { product } = await getProductBySlug(slug, audience);
   if (!product) {
     return {};
@@ -75,26 +89,46 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
   const displayName = getLocalizedProductName(product, locale);
   const brandName = getDisplayBrandName(product.brand);
   const localizedDescription = getLocalizedProductDescription(product, locale);
-  const officialOverview = (verifiedOverviews as Record<string, {quote:string;source:string;barcode:string}>)[product.id];
-  const verifiedOfficialOverview = officialOverview?.barcode === getStorefrontBarcode(product) ? officialOverview : null;
-  const fallbackDescription = locale === "en" && verifiedOfficialOverview ? verifiedOfficialOverview.quote : t("catalogOverview", {name:displayName,brand:brandName});
+  const officialOverview = (
+    verifiedOverviews as Record<
+      string,
+      { quote: string; source: string; barcode: string }
+    >
+  )[product.id];
+  const verifiedOfficialOverview =
+    officialOverview?.barcode === getStorefrontBarcode(product)
+      ? officialOverview
+      : null;
+  const fallbackDescription =
+    locale === "en" && verifiedOfficialOverview
+      ? verifiedOfficialOverview.quote
+      : t("catalogOverview", { name: displayName, brand: brandName });
   const catalogDescription =
     !localizedDescription ||
-    isRedundantProductDescription(localizedDescription, displayName, product.brand) ||
-    isRedundantProductDescription(localizedDescription, product.name, product.brand)
+    isRedundantProductDescription(
+      localizedDescription,
+      displayName,
+      product.brand,
+    ) ||
+    isRedundantProductDescription(
+      localizedDescription,
+      product.name,
+      product.brand,
+    )
       ? fallbackDescription
       : localizedDescription;
   const seo = getProductSeo({
+    locale,
     name: displayName,
     brand: brandName,
-    categoryName: product.category ? getLocalizedCategoryName(product.category, locale) : null,
-    volume:
-      extractProductVolume(product) ??
-      storefrontTextForLocale(product.short_description, locale),
+    categoryName: product.category
+      ? getLocalizedCategoryName(product.category, locale)
+      : null,
+    volume: extractProductVolume(product),
     sku: product.sku,
-    moq: product.moq,
+    moq: usesBoxQuantityField(product) ? null : product.moq,
     origin: storefrontTextForLocale(product.country_of_origin, locale),
-    metaTitle: storefrontTextForLocale(product.meta_title, locale) || t("wholesaleTitle", {name:displayName,brand:brandName}),
+    metaTitle: storefrontTextForLocale(product.meta_title, locale),
     metaDescription: storefrontTextForLocale(product.meta_description, locale),
     catalogDescription,
   });
@@ -128,17 +162,21 @@ function InfoRow({
   );
 }
 
-export default async function ProductDetailPage({ params, searchParams }: ProductDetailPageProps) {
+export default async function ProductDetailPage({
+  params,
+  searchParams,
+}: ProductDetailPageProps) {
   const audience = await resolveStorefrontAudience();
-  const [{ slug }, { qty }, t, locale, siteSettings, usdKrwRate, session] = await Promise.all([
-    params,
-    searchParams,
-    getTranslations("products"),
-    getLocale(),
-    getSiteSettings(),
-    getUsdKrwRate(),
-    getSessionProfile(),
-  ]);
+  const [{ slug }, { qty }, t, locale, siteSettings, usdKrwRate, session] =
+    await Promise.all([
+      params,
+      searchParams,
+      getTranslations("products"),
+      getLocale(),
+      getSiteSettings(),
+      getUsdKrwRate(),
+      getSessionProfile(),
+    ]);
   const { product, meta } = await getProductBySlug(slug, audience);
   const isAdmin = session.profile?.role === "admin";
   const canViewPrices = canViewProductPrices(audience);
@@ -147,28 +185,37 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     notFound();
   }
 
-  const [categoriesResult, publicRetailAmount, relatedResult] = await Promise.all([
-    isAdmin && isPricedStorefrontProduct(product) ? getCategories() : Promise.resolve(null),
-    !(canViewPrices && isPricedStorefrontProduct(product)) && meta.source === "database" ? getPublicRetailPrice(product.id) : Promise.resolve(null),
-    product.brand
-      ? getProducts({
-        brand: product.brand,
-        brandExact: true,
-        limit: 8,
-        requireRealImage: true,
-        audience,
-      })
-    : Promise.resolve({ products: [] }),
-  ]);
+  const [categoriesResult, publicRetailAmount, relatedResult] =
+    await Promise.all([
+      isAdmin && isPricedStorefrontProduct(product)
+        ? getCategories()
+        : Promise.resolve(null),
+      !(canViewPrices && isPricedStorefrontProduct(product)) &&
+      meta.source === "database"
+        ? getPublicRetailPrice(product.id)
+        : Promise.resolve(null),
+      product.brand
+        ? getProducts({
+            brand: product.brand,
+            brandExact: true,
+            limit: 8,
+            requireRealImage: true,
+            audience,
+          })
+        : Promise.resolve({ products: [] }),
+    ]);
 
   const displayImageUrl = resolveProductImageUrl(product);
   const isPlaceholder = isCategoryPlaceholderUrl(displayImageUrl);
-  const wholesaleLabel = siteSettings.wholesale_price_label || t("wholesalePrice");
+  const wholesaleLabel =
+    siteSettings.wholesale_price_label || t("wholesalePrice");
   const moqLabel = siteSettings.moq_label || t("moq");
   const priceColumns = isPricedStorefrontProduct(product)
     ? getProductPriceColumns(product)
     : null;
-  const hasSupplyPrice = priceColumns != null && usableShopPrice(priceColumns.primary.amount) != null;
+  const hasSupplyPrice =
+    priceColumns != null &&
+    usableShopPrice(priceColumns.primary.amount) != null;
   const retailAmount =
     canViewPrices && isPricedStorefrontProduct(product)
       ? usableShopPrice(product.compare_at_price)
@@ -176,25 +223,52 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
   const displayName = getLocalizedProductName(product, locale);
   const koreanName = getKoreanProductSubtitle(product, displayName);
   const localizedDescription = getLocalizedProductDescription(product, locale);
-  const origin = formatOriginLabel(storefrontTextForLocale(product.country_of_origin, locale));
+  const origin = formatOriginLabel(
+    storefrontTextForLocale(product.country_of_origin, locale),
+  );
   const ingredients = storefrontTextForLocale(product.ingredients, locale);
   const howToUse = storefrontTextForLocale(product.how_to_use, locale);
-  const minOrderNote = storefrontTextForLocale(siteSettings.min_order_note, locale);
+  const minOrderNote = storefrontTextForLocale(
+    siteSettings.min_order_note,
+    locale,
+  );
   const brandName = getDisplayBrandName(product.brand);
   const brandHref = buildBrandHref(brandNameToSlug(product.brand));
-  const categoryName = product.category ? getLocalizedCategoryName(product.category, locale) : null;
-  const volume =
-    extractProductVolume(product) ?? storefrontTextForLocale(product.short_description, locale);
-  const showVolumeLine = Boolean(volume && !catalogTitleIncludesVolume(displayName, volume));
+  const categoryName = product.category
+    ? getLocalizedCategoryName(product.category, locale)
+    : null;
+  const volume = extractProductVolume(product);
+  const showVolumeLine = Boolean(
+    volume && !catalogTitleIncludesVolume(displayName, volume),
+  );
   const barcode = getStorefrontBarcode(product);
-  const productCode = isValidHmtProductCode(product.product_code ?? "") ? product.product_code : null;
-  const officialOverview = (verifiedOverviews as Record<string, {quote:string;source:string;barcode:string}>)[product.id];
-  const verifiedOfficialOverview = officialOverview?.barcode === barcode ? officialOverview : null;
-  const fallbackDescription = locale === "en" && verifiedOfficialOverview ? verifiedOfficialOverview.quote : t("catalogOverview", {name:displayName,brand:brandName});
+  const productCode = isValidHmtProductCode(product.product_code ?? "")
+    ? product.product_code
+    : null;
+  const officialOverview = (
+    verifiedOverviews as Record<
+      string,
+      { quote: string; source: string; barcode: string }
+    >
+  )[product.id];
+  const verifiedOfficialOverview =
+    officialOverview?.barcode === barcode ? officialOverview : null;
+  const fallbackDescription =
+    locale === "en" && verifiedOfficialOverview
+      ? verifiedOfficialOverview.quote
+      : t("catalogOverview", { name: displayName, brand: brandName });
   const catalogDescription =
     !localizedDescription ||
-    isRedundantProductDescription(localizedDescription, displayName, product.brand) ||
-    isRedundantProductDescription(localizedDescription, product.name, product.brand)
+    isRedundantProductDescription(
+      localizedDescription,
+      displayName,
+      product.brand,
+    ) ||
+    isRedundantProductDescription(
+      localizedDescription,
+      product.name,
+      product.brand,
+    )
       ? fallbackDescription
       : localizedDescription;
   const lastUpdated = formatCatalogDate(product.updated_at);
@@ -209,22 +283,32 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         productImageAlt(brandName, displayName, index),
     }));
   const productSeo = getProductSeo({
+    locale,
     name: displayName,
     brand: brandName,
     categoryName,
     volume,
     sku: product.sku,
-    moq: product.moq,
+    moq: usesBoxQuantityField(product) ? null : product.moq,
     origin,
-    metaTitle: storefrontTextForLocale(product.meta_title, locale) || t("wholesaleTitle", {name:displayName,brand:brandName}),
+    metaTitle: storefrontTextForLocale(product.meta_title, locale),
     metaDescription: storefrontTextForLocale(product.meta_description, locale),
     catalogDescription,
   });
   const relatedProducts = localizeStorefrontProducts(
-    relatedResult.products.filter((item) => item.slug !== product.slug).slice(0, 4),
+    relatedResult.products
+      .filter((item) => item.slug !== product.slug)
+      .slice(0, 4),
     locale,
   );
-  const breadcrumbHome = locale === "ko" ? "홈" : locale === "ja" ? "ホーム" : locale === "zh" ? "首页" : "Home";
+  const breadcrumbHome =
+    locale === "ko"
+      ? "홈"
+      : locale === "ja"
+        ? "ホーム"
+        : locale === "zh"
+          ? "首页"
+          : "Home";
   const returnTo = `/products/${product.slug}${Number.isFinite(defaultQty) ? `?qty=${defaultQty}` : ""}`;
   const showMoq = product.moq > 0 && !usesBoxQuantityField(product);
   const showUnitsPerBox = product.moq > 0 && usesBoxQuantityField(product);
@@ -232,7 +316,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
   return (
     <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden px-4 py-10">
       <JsonLd
-        data={productJsonLd({
+        data={catalogItemPageJsonLd({
           locale,
           name: displayName,
           brand: brandName,
@@ -241,10 +325,6 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
           sku: productCode || product.sku,
           barcode,
           image: isPlaceholder ? null : displayImageUrl,
-          categoryName,
-          origin,
-          volume,
-          moq: product.moq,
         })}
       />
       <JsonLd
@@ -275,7 +355,10 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         {product.category ? (
           <>
             <span className="mx-2">/</span>
-            <Link href={buildProductsHref({ category: product.category.slug })} className="hover:text-violet-700">
+            <Link
+              href={buildProductsHref({ category: product.category.slug })}
+              className="hover:text-violet-700"
+            >
               {getLocalizedCategoryName(product.category, locale)}
             </Link>
           </>
@@ -312,7 +395,10 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
           <ProductImagePlaceholder
             brand={product.brand}
             name={displayName}
-            ariaLabel={t("imagePending", { brand: product.brand, name: displayName })}
+            ariaLabel={t("imagePending", {
+              brand: product.brand,
+              name: displayName,
+            })}
           />
         )}
 
@@ -337,8 +423,16 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
               <h1 className="mt-2 text-balance break-words text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
                 {displayName}
               </h1>
-              {koreanName ? <p className="mt-1 break-words text-sm text-zinc-500">{koreanName}</p> : null}
-              {showVolumeLine ? <p className="mt-2 break-words text-base text-zinc-600">{volume}</p> : null}
+              {koreanName ? (
+                <p className="mt-1 break-words text-sm text-zinc-500">
+                  {koreanName}
+                </p>
+              ) : null}
+              {showVolumeLine ? (
+                <p className="mt-2 break-words text-base text-zinc-600">
+                  {volume}
+                </p>
+              ) : null}
               <div className="mt-4">
                 <ProductShareButton
                   title={displayName}
@@ -370,73 +464,147 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
                       label={t("barcode")}
                       value={barcode}
                       action={
-                        <CopyValueButton value={barcode} label={t("copy")} copiedLabel={t("copied")} />
+                        <CopyValueButton
+                          value={barcode}
+                          label={t("copy")}
+                          copiedLabel={t("copied")}
+                        />
                       }
                     />
                   ) : null}
-                  {origin ? <InfoRow label={t("origin")} value={origin} /> : null}
-                  {volume ? <InfoRow label={t("volume")} value={volume} /> : null}
-                  <InfoRow label={t("leadTime")} value={t("leadTimeConfirmed")} />
-                  {showMoq ? <InfoRow label={moqLabel} value={t("moqUnit", { count: product.moq })} /> : null}
+                  {origin ? (
+                    <InfoRow label={t("origin")} value={origin} />
+                  ) : null}
+                  {volume ? (
+                    <InfoRow label={t("volume")} value={volume} />
+                  ) : null}
+                  <InfoRow
+                    label={t("leadTime")}
+                    value={t("leadTimeConfirmed")}
+                  />
+                  {showMoq ? (
+                    <InfoRow
+                      label={moqLabel}
+                      value={t("moqUnit", { count: product.moq })}
+                    />
+                  ) : null}
                   {showUnitsPerBox ? (
-                    <InfoRow label={t("unitsPerBox")} value={t("unitsPerBoxValue", { count: product.moq })} />
+                    <InfoRow
+                      label={t("unitsPerBox")}
+                      value={t("unitsPerBoxValue", { count: product.moq })}
+                    />
                   ) : null}
                   {retailAmount != null ? (
                     <InfoRow
                       label={t("retailPrice")}
-                      value={formatLocaleProductPrice(retailAmount, locale, usdKrwRate)}
+                      value={formatLocaleProductPrice(
+                        retailAmount,
+                        locale,
+                        usdKrwRate,
+                      )}
                     />
                   ) : null}
                   <InfoRow
                     label={t("wholesalePrice")}
-                    value={product.price_on_request ? priceRequestCopy(locale).label : canViewPrices && priceColumns
-                      ? (hasSupplyPrice ? formatLocaleProductPrice(priceColumns.primary.amount, locale, usdKrwRate) : t("supplyPriceOnRequest"))
-                      : t(session.user ? "businessApprovalPending" : "signInToViewPrice")}
+                    value={
+                      product.price_on_request
+                        ? priceRequestCopy(locale).label
+                        : canViewPrices && priceColumns
+                          ? hasSupplyPrice
+                            ? formatLocaleProductPrice(
+                                priceColumns.primary.amount,
+                                locale,
+                                usdKrwRate,
+                              )
+                            : t("supplyPriceOnRequest")
+                          : t(
+                              session.user
+                                ? "businessApprovalPending"
+                                : "signInToViewPrice",
+                            )
+                    }
                   />
                 </dl>
 
-                {product.price_on_request ? <p className="mt-6 text-lg font-bold text-accent">{priceRequestCopy(locale).label}</p> : canViewPrices && priceColumns ? (
+                {product.price_on_request ? (
+                  <p className="mt-6 text-lg font-bold text-accent">
+                    {priceRequestCopy(locale).label}
+                  </p>
+                ) : canViewPrices && priceColumns ? (
                   <div className="mt-6">
                     <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
                       {t(priceColumns.primary.labelKey)}
                     </p>
                     <p className="text-2xl font-bold text-zinc-900">
-                      {hasSupplyPrice ? formatLocaleProductPrice(priceColumns.primary.amount, locale, usdKrwRate) : t("supplyPriceOnRequest")}
+                      {hasSupplyPrice
+                        ? formatLocaleProductPrice(
+                            priceColumns.primary.amount,
+                            locale,
+                            usdKrwRate,
+                          )
+                        : t("supplyPriceOnRequest")}
                     </p>
                   </div>
                 ) : (
                   <div className="mt-6 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-5">
-                    <p className="text-lg font-semibold text-zinc-800">{t(session.user ? "businessApprovalPending" : "signInToViewPrice")}</p>
-                    <p className="mt-1 text-sm text-zinc-600">{t("signInToViewPriceHint")}</p>
-                    {!session.user ? (<div className="mt-4 flex flex-wrap gap-3">
-                      <Link
-                        href={withReturnTo("/login", returnTo)}
-                        className="inline-flex rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800"
-                      >
-                        {t("signInToViewPriceAction")}
-                      </Link>
-                      <Link
-                        href={withReturnTo("/signup", returnTo)}
-                        className="inline-flex rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800"
-                      >
-                        {t("createWholesaleAccount")}
-                      </Link>
-                    </div>) : null}
+                    <p className="text-lg font-semibold text-zinc-800">
+                      {t(
+                        session.user
+                          ? "businessApprovalPending"
+                          : "signInToViewPrice",
+                      )}
+                    </p>
+                    <p className="mt-1 text-sm text-zinc-600">
+                      {t("signInToViewPriceHint")}
+                    </p>
+                    {!session.user ? (
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        <Link
+                          href={withReturnTo("/login", returnTo)}
+                          className="inline-flex rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800"
+                        >
+                          {t("signInToViewPriceAction")}
+                        </Link>
+                        <Link
+                          href={withReturnTo("/signup", returnTo)}
+                          className="inline-flex rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800"
+                        >
+                          {t("createWholesaleAccount")}
+                        </Link>
+                      </div>
+                    ) : null}
                   </div>
                 )}
 
                 <VerifiedPackingInfo sku={product.sku} locale={locale} />
-                {product.price_on_request && !product.sold_out ? <ProductPriceInquiry productId={product.id} name={displayName} code={product.product_code} barcode={barcode} moq={product.moq} email={session.user?.email || ""} /> : <AddToCartForm
-                  productId={product.id}
-                  productSlug={product.slug}
-                  productName={displayName}
-                  moq={product.moq}
-                  stock={canViewPrices && isPricedStorefrontProduct(product) ? product.stock : 1}
-                  soldOut={product.sold_out}
-                  canAdd={Boolean(session.user)}
-                  approvalPending={Boolean(session.user) && !canViewPrices}
-                  defaultQuantity={Number.isFinite(defaultQty) ? defaultQty : undefined}
-                />}
+                {product.price_on_request && !product.sold_out ? (
+                  <ProductPriceInquiry
+                    productId={product.id}
+                    name={displayName}
+                    code={product.product_code}
+                    barcode={barcode}
+                    moq={product.moq}
+                    email={session.user?.email || ""}
+                  />
+                ) : (
+                  <AddToCartForm
+                    productId={product.id}
+                    productSlug={product.slug}
+                    productName={displayName}
+                    moq={product.moq}
+                    stock={
+                      canViewPrices && isPricedStorefrontProduct(product)
+                        ? product.stock
+                        : 1
+                    }
+                    soldOut={product.sold_out}
+                    canAdd={Boolean(session.user)}
+                    approvalPending={Boolean(session.user) && !canViewPrices}
+                    defaultQuantity={
+                      Number.isFinite(defaultQty) ? defaultQty : undefined
+                    }
+                  />
+                )}
               </div>
 
               {minOrderNote ? (
@@ -447,38 +615,68 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
 
               {catalogDescription ? (
                 <section className="mt-10 min-w-0">
-                  <h2 className="text-lg font-semibold text-zinc-900">{t("description")}</h2>
+                  <h2 className="text-lg font-semibold text-zinc-900">
+                    {t("description")}
+                  </h2>
                   <p className="mt-3 whitespace-pre-line break-words leading-relaxed text-zinc-600">
                     {catalogDescription}
                   </p>
-                  {verifiedOfficialOverview && catalogDescription === verifiedOfficialOverview.quote ? <a href={verifiedOfficialOverview.source} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs text-zinc-500 underline">{t("officialSource")} ↗</a> : null}
+                  {verifiedOfficialOverview &&
+                  catalogDescription === verifiedOfficialOverview.quote ? (
+                    <a
+                      href={verifiedOfficialOverview.source}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-flex text-xs text-zinc-500 underline"
+                    >
+                      {t("officialSource")} ↗
+                    </a>
+                  ) : null}
                 </section>
               ) : null}
 
               {ingredients ? (
                 <section className="mt-8 min-w-0">
-                  <h2 className="text-lg font-semibold text-zinc-900">{t("ingredients")}</h2>
-                  <p className="mt-3 break-words text-sm leading-relaxed text-zinc-600">{ingredients}</p>
+                  <h2 className="text-lg font-semibold text-zinc-900">
+                    {t("ingredients")}
+                  </h2>
+                  <p className="mt-3 break-words text-sm leading-relaxed text-zinc-600">
+                    {ingredients}
+                  </p>
                 </section>
               ) : null}
 
               {howToUse ? (
                 <section className="mt-8 min-w-0">
-                  <h2 className="text-lg font-semibold text-zinc-900">{t("howToUse")}</h2>
-                  <p className="mt-3 break-words text-sm leading-relaxed text-zinc-600">{howToUse}</p>
+                  <h2 className="text-lg font-semibold text-zinc-900">
+                    {t("howToUse")}
+                  </h2>
+                  <p className="mt-3 break-words text-sm leading-relaxed text-zinc-600">
+                    {howToUse}
+                  </p>
                 </section>
               ) : null}
 
               <section className="mt-8 min-w-0">
-                <h2 className="text-lg font-semibold text-zinc-900">{t("shippingQuotation")}</h2>
-                <p className="mt-3 text-sm leading-relaxed text-zinc-600">{t("shippingQuotationBody")}</p>
+                <h2 className="text-lg font-semibold text-zinc-900">
+                  {t("shippingQuotation")}
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-zinc-600">
+                  {t("shippingQuotationBody")}
+                </p>
               </section>
               <section className="mt-8 min-w-0">
-                <h2 className="text-lg font-semibold text-zinc-900">{t("returns")}</h2>
-                <p className="mt-3 text-sm leading-relaxed text-zinc-600">{t("returnsBody")}</p>
+                <h2 className="text-lg font-semibold text-zinc-900">
+                  {t("returns")}
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-zinc-600">
+                  {t("returnsBody")}
+                </p>
               </section>
               {lastUpdated ? (
-                <p className="mt-8 text-xs text-zinc-500">{t("lastUpdated", { date: lastUpdated })}</p>
+                <p className="mt-8 text-xs text-zinc-500">
+                  {t("lastUpdated", { date: lastUpdated })}
+                </p>
               ) : null}
             </>
           )}
@@ -489,7 +687,10 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         <section className="mt-14 border-t border-zinc-100 pt-10">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-lg font-semibold text-zinc-900">{brandName}</h2>
-            <Link href={brandHref} className="text-sm font-medium text-accent hover:underline">
+            <Link
+              href={brandHref}
+              className="text-sm font-medium text-accent hover:underline"
+            >
               {brandName}
             </Link>
           </div>
