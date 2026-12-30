@@ -13,15 +13,16 @@ import {
 
 // Reviewed content dates, not the time this sitemap is requested or rebuilt.
 // Update only the language versions whose main content actually changed.
+const ENGLISH_BUYER_CONTENT_UPDATED_AT = "2026-12-31T08:29:32+09:00";
 const STATIC_CONTENT_UPDATES: Record<string, Partial<Record<string, string>>> = {
-  "": { en: "2026-12-31", ko: "2026-12-30" },
+  "": { en: ENGLISH_BUYER_CONTENT_UPDATED_AT, ko: "2026-12-30" },
   "/about": { en: "2026-12-30", ko: "2026-12-30" },
   "/order-guide": { en: "2026-12-30", ko: "2026-12-30" },
-  "/products": { en: "2026-12-31" },
+  "/products": { en: ENGLISH_BUYER_CONTENT_UPDATED_AT },
   ...Object.fromEntries(
     STOREFRONT_NAV_SLUGS.map((slug) => [
       buildProductsHref({ category: slug }),
-      { en: "2026-12-31" },
+      { en: ENGLISH_BUYER_CONTENT_UPDATED_AT },
     ]),
   ),
 };
