@@ -17,6 +17,7 @@ import {
   HomepageBuyerEssentials,
   HomepageBuyerQuestions,
 } from "./homepage-buyer-guide";
+import { HomepageCompanyEvidence } from "./homepage-company-evidence";
 import type { Category, StorefrontProduct } from "@/lib/supabase/products";
 import type { HeroBannerSlide } from "./hero-banner-slider";
 import "./homepage-refresh.css";
@@ -388,6 +389,7 @@ export async function HomepageRefresh({
               {copy.operationsLink}
               <Arrow diagonal />
             </Link>
+            <HomepageCompanyEvidence locale={locale} />
             <div className="refresh-operations-signature" aria-hidden="true">
               From Korea,
               <br />

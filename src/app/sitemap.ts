@@ -11,6 +11,14 @@ import {
   SITEMAP_PRODUCTS_PER_FILE,
 } from "@/lib/supabase/products";
 
+// Reviewed content dates, not the time this sitemap is requested or rebuilt.
+// Update only the language versions whose main content actually changed.
+const STATIC_CONTENT_UPDATES: Record<string, Partial<Record<string, string>>> = {
+  "": { en: "2026-12-30", ko: "2026-12-30" },
+  "/about": { en: "2026-12-30", ko: "2026-12-30" },
+  "/order-guide": { en: "2026-12-30", ko: "2026-12-30" },
+};
+
 function languageAlternates(path: string): Record<string, string> {
   const languages: Record<string, string> = {
     "x-default": absoluteLocaleUrl(routing.defaultLocale, path),
@@ -25,13 +33,17 @@ function localizedEntries(
   path: string,
   options?: { lastModified?: Date; changeFrequency?: MetadataRoute.Sitemap[number]["changeFrequency"]; priority?: number },
 ): MetadataRoute.Sitemap {
-  return indexedLocales.map((locale) => ({
-    url: absoluteLocaleUrl(locale, path),
-    ...(options?.lastModified ? { lastModified: options.lastModified } : {}),
-    changeFrequency: options?.changeFrequency,
-    priority: options?.priority,
-    alternates: { languages: languageAlternates(path) },
-  }));
+  return indexedLocales.map((locale) => {
+    const lastModified =
+      options?.lastModified ?? STATIC_CONTENT_UPDATES[path]?.[locale];
+    return {
+      url: absoluteLocaleUrl(locale, path),
+      ...(lastModified ? { lastModified } : {}),
+      changeFrequency: options?.changeFrequency,
+      priority: options?.priority,
+      alternates: { languages: languageAlternates(path) },
+    };
+  });
 }
 
 const STATIC_PATHS: Array<{

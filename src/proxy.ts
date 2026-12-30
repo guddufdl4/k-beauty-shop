@@ -12,12 +12,13 @@ const handleI18nRouting = createIntlMiddleware(routing);
 
 function routeStorefront(request: NextRequest): NextResponse {
   const response = handleI18nRouting(request);
-  // Legacy catalog URLs have one stable destination; language negotiation stays
-  // with next-intl for all other routes and whenever locale detection is enabled.
+  const isRootHome = request.nextUrl.pathname === "/";
+  // The root homepage and legacy catalog have stable destinations. Other routes
+  // and any future language negotiation retain next-intl's redirect behavior.
   if (
     routing.localeDetection !== false ||
     !["GET", "HEAD"].includes(request.method) ||
-    !/^\/products(?:\/|$)/.test(request.nextUrl.pathname) ||
+    (!isRootHome && !/^\/products(?:\/|$)/.test(request.nextUrl.pathname)) ||
     response.status !== 307
   ) {
     return response;
@@ -26,7 +27,9 @@ function routeStorefront(request: NextRequest): NextResponse {
   const location = response.headers.get("location");
   if (!location) return response;
   const destination = new URL(location, request.url);
-  const expectedPath = `/${routing.defaultLocale}${request.nextUrl.pathname}`;
+  const expectedPath = isRootHome
+    ? `/${routing.defaultLocale}`
+    : `/${routing.defaultLocale}${request.nextUrl.pathname}`;
   if (
     destination.origin !== request.nextUrl.origin ||
     destination.pathname !== expectedPath ||

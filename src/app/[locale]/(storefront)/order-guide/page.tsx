@@ -4,25 +4,34 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { buildStorefrontMetadata } from "@/lib/seo/metadata";
 import { getPublicSiteContact, getSiteSettings } from "@/lib/site-settings";
+import { getOrderPreparationCopy } from "@/lib/store/order-preparation-copy";
+import { OrderPreparationChecklist } from "@/components/store/order-preparation-checklist";
+import { JsonLd } from "@/components/store/json-ld";
+import { breadcrumbJsonLd } from "@/lib/seo/json-ld";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const t = await getTranslations({ locale, namespace: "supportPages" });
+  const preparation = getOrderPreparationCopy(locale);
   return buildStorefrontMetadata({
     locale,
     path: "/order-guide",
-    title: t("orderGuideTitle"),
-    description: t("orderGuideIntro"),
+    title: preparation?.pageTitle ?? t("orderGuideTitle"),
+    description: preparation?.metadataDescription ?? t("orderGuideIntro"),
   });
 }
 
 export default async function OrderGuidePage() {
-  const [t, tAuth, settings] = await Promise.all([
+  const [locale, t, tAuth, settings] = await Promise.all([
+    getLocale(),
     getTranslations("supportPages"),
     getTranslations("auth"),
     getSiteSettings(),
   ]);
   const contact = getPublicSiteContact(settings);
+  const title = getOrderPreparationCopy(locale)?.pageTitle ?? t("orderGuideTitle");
+  const shippingParagraph3 = t("orderGuideS6P3");
+  const shippingParagraph4 = t("orderGuideS6P4");
 
   const invoiceFields = [
     t("orderGuideS3FieldTradeTerms"),
@@ -34,12 +43,20 @@ export default async function OrderGuidePage() {
   ];
 
   return (
-    <SupportPageShell activeHref="/order-guide" title={t("orderGuideTitle")}>
+    <SupportPageShell activeHref="/order-guide" title={title}>
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          { name: "HMT KOREA", path: "" },
+          { name: title, path: "/order-guide" },
+        ])}
+      />
       <p className="text-xs font-semibold uppercase tracking-widest text-accent">
         {t("orderGuideEyebrow")}
       </p>
 
       <p className="mt-4 text-sm leading-relaxed text-zinc-600 sm:text-base">{t("orderGuideIntro")}</p>
+
+      <OrderPreparationChecklist locale={locale} />
 
       <section className="mt-10 space-y-3">
         <h2 className="text-lg font-semibold text-zinc-900">{t("orderGuideS1Title")}</h2>
@@ -91,8 +108,10 @@ export default async function OrderGuidePage() {
         <h2 className="text-lg font-semibold text-zinc-900">{t("orderGuideS6Title")}</h2>
         <p className="text-sm leading-relaxed text-zinc-700 sm:text-base">{t("orderGuideS6P1")}</p>
         <p className="text-sm leading-relaxed text-zinc-700 sm:text-base">{t("orderGuideS6P2")}</p>
-        <p className="text-sm leading-relaxed text-zinc-700 sm:text-base">{t("orderGuideS6P3")}</p>
-        <p className="text-sm leading-relaxed text-zinc-700 sm:text-base">{t("orderGuideS6P4")}</p>
+        <p className="text-sm leading-relaxed text-zinc-700 sm:text-base">{shippingParagraph3}</p>
+        {shippingParagraph4.trim() !== shippingParagraph3.trim() ? (
+          <p className="text-sm leading-relaxed text-zinc-700 sm:text-base">{shippingParagraph4}</p>
+        ) : null}
       </section>
 
       <section className="mt-10 space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-5 py-5">

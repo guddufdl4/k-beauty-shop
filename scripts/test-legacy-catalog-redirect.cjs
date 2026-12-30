@@ -74,7 +74,7 @@ function load(file, imports) {
     '/products?brand=Anua(X)&q=Rice+70&page=2&tag=a&tag=b',
     '/products?category=skincare',
   ];
-  let permanentCases = 0, explicitCases = 0;
+  let permanentCases = 0, explicitCases = 0, rootCases = 0;
   for (const locale of localeModule.locales) {
     for (const suffix of catalogPaths) {
       const init = {method: permanentCases % 2 ? 'HEAD' : 'GET', headers: {cookie: `NEXT_LOCALE=${locale}`, 'accept-language': locale}};
@@ -98,14 +98,33 @@ function load(file, imports) {
       explicitCases++;
     }
   }
+  for (const locale of localeModule.locales) {
+    for (const suffix of ['/', '/?utm_source=google&tag=a&tag=b', '/?next=%2Fko%2Fproducts']) {
+      for (const method of ['GET', 'HEAD']) {
+        const init = {method, headers: {cookie: `NEXT_LOCALE=${locale}`, 'accept-language': locale}};
+        const before = baseline(request(suffix, init));
+        const after = await proxy(request(suffix, init));
+        const expected = new URL('/en', base);
+        expected.search = new URL(base + suffix).search;
+        assert.equal(before.status, 307);
+        assert.equal(after.status, 308, `${method} ${suffix}`);
+        assert.equal(after.headers.get('location'), expected.href);
+        sameHeaders(before, after);
+        assert.equal(after.headers.get('cache-control'), 'private, no-store');
+        assert.equal((await proxy(new NextRequest(expected, init))).status, 200, 'root has no redirect loop');
+        rootCases++;
+      }
+    }
+  }
   assert.equal(sessionCalls, 0, 'anonymous routing does not refresh authentication');
-  for (const suffix of ['/', '/brands', '/about', '/contact', '/login', '/products-archive']) {
+  for (const suffix of ['/brands', '/about', '/contact', '/login', '/products-archive']) {
     const before = baseline(request(suffix)), after = await proxy(request(suffix));
     assert.equal(after.status, before.status);
     sameHeaders(before, after);
   }
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
     assert.equal((await proxy(request('/products/sample?qty=50', {method}))).status, 307);
+    assert.equal((await proxy(request('/?utm_source=google', {method}))).status, 307);
   }
   for (const suffix of ['/admin', '/admin/orders', '/api/private', '/auth/callback?code=test']) {
     const before = sessionCalls;
@@ -120,6 +139,14 @@ function load(file, imports) {
   assert.equal(authenticated.cookies.get('sb-test-auth-token').httpOnly, true);
   assert.equal(authenticated.cookies.get('test-refresh-marker').value, 'preserved');
   assert.equal(authenticated.headers.get('cache-control'), 'private, no-store');
+  const rootMember = await proxy(request('/?utm_source=google', {headers: {cookie: 'sb-test-auth-token=fake; NEXT_LOCALE=ko'}}));
+  assert.equal(rootMember.status, 308);
+  assert.equal(rootMember.headers.get('location'), base + '/en?utm_source=google');
+  assert.equal(rootMember.cookies.get('NEXT_LOCALE').value, 'en');
+  assert.equal(rootMember.cookies.get('sb-test-auth-token').value, 'refreshed-test-token');
+  assert.equal(rootMember.cookies.get('sb-test-auth-token').httpOnly, true);
+  assert.equal(rootMember.cookies.get('test-refresh-marker').value, 'preserved');
+  assert.equal(rootMember.headers.get('cache-control'), 'private, no-store');
   const notFound = await proxy(request('/products?category=definitely-not-a-category'));
   assert.equal(notFound.status, 404);
   assert.equal(notFound.headers.get('x-robots-tag'), 'noindex, follow');
@@ -127,6 +154,7 @@ function load(file, imports) {
 
   enabled = true;
   assert.equal((await proxy(request('/products/sample'))).status, 503);
+  assert.equal((await proxy(request('/'))).status, 503, 'maintenance still precedes root redirect');
   const blockedMember = await proxy(request('/products/sample', {headers: {cookie: 'sb-test-auth-token=fake'}}));
   assert.equal(blockedMember.status, 503);
   assert.equal(blockedMember.headers.get('retry-after'), '300');
@@ -135,6 +163,10 @@ function load(file, imports) {
   const bypass = await proxy(request('/products/sample?qty=50', {headers: {cookie: 'sb-test-auth-token=fake'}}));
   assert.equal(bypass.status, 308);
   assert.equal(bypass.cookies.get('test-maintenance-session').value, 'preserved');
+  const rootAdmin = await proxy(request('/?utm_source=google', {headers: {cookie: 'sb-test-auth-token=fake'}}));
+  assert.equal(rootAdmin.status, 308);
+  assert.equal(rootAdmin.headers.get('location'), base + '/en?utm_source=google');
+  assert.equal(rootAdmin.cookies.get('test-maintenance-session').value, 'preserved');
   assert.equal((await proxy(request('/ko/products/sample', {headers: {cookie: 'sb-test-auth-token=fake'}}))).status, 200);
   assert.equal((await proxy(request('/api/admin/settings'))).status, 200);
   assert.equal((await proxy(request('/auth/callback'))).status, 200);
@@ -145,5 +177,8 @@ function load(file, imports) {
   const localeRedirect = await negotiated(request('/products/sample', {headers: {cookie: 'NEXT_LOCALE=ko', 'accept-language': 'ko'}}));
   assert.equal(localeRedirect.status, 307, 'future language negotiation must remain temporary');
   assert.equal(localeRedirect.headers.get('location'), base + '/ko/products/sample');
-  console.log(`PASS ${permanentCases} permanent legacy catalog cases; ${explicitCases} explicit-locale cases; query preservation, no loops, cookies, auth refresh, maintenance, private routes, category 404s and negotiated-locale fallback.`);
+  const negotiatedHome = await negotiated(request('/?utm_source=google', {headers: {cookie: 'NEXT_LOCALE=ko', 'accept-language': 'ko'}}));
+  assert.equal(negotiatedHome.status, 307, 'future homepage language negotiation must remain temporary');
+  assert.equal(negotiatedHome.headers.get('location'), base + '/ko?utm_source=google');
+  console.log(`PASS ${permanentCases} permanent legacy catalog cases; ${rootCases} permanent root cases; ${explicitCases} explicit-locale cases; query preservation, no loops, cookies, auth refresh, maintenance, private routes, category 404s and negotiated-locale fallback.`);
 })().catch(error => {console.error(error); process.exitCode = 1;});

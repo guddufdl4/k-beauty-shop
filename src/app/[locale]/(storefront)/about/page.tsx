@@ -5,24 +5,31 @@ import { Link } from "@/i18n/navigation";
 import { buildStorefrontMetadata } from "@/lib/seo/metadata";
 import { getPublicSiteContact, getSiteSettings } from "@/lib/site-settings";
 import { SupportCards, SupportPageShell } from "@/components/store/support-page-shell";
+import { JsonLd } from "@/components/store/json-ld";
+import { breadcrumbJsonLd } from "@/lib/seo/json-ld";
+import { getAboutCompanySeo } from "@/lib/store/homepage-company-evidence";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const t = await getTranslations({ locale, namespace: "about" });
-  return buildStorefrontMetadata({ locale, path: "/about", title: t("title"), description: `${t("companyName")}${t("introSuffix")}` });
+  const seo = getAboutCompanySeo(locale);
+  return buildStorefrontMetadata({ locale, path: "/about", title: seo?.title ?? t("title"), description: seo?.description ?? `${t("companyName")}${t("introSuffix")}` });
 }
 
 export default async function AboutPage() {
-  const [t, design, settings] = await Promise.all([getTranslations("about"), getTranslations("supportDesign"), getSiteSettings()]);
+  const [t, design, settings, locale] = await Promise.all([getTranslations("about"), getTranslations("supportDesign"), getSiteSettings(), getLocale()]);
   const contact = getPublicSiteContact(settings);
   const companyName = contact.store_name || t("companyName");
+  const seo = getAboutCompanySeo(locale);
+  const title = seo?.h1 ?? t("title");
   const gallery = [
     { src: "warehouse-aisle", label: "storage", alt: "photoAltStorage" },
     { src: "warehouse-handling", label: "handling", alt: "photoAltHandling" },
     { src: "warehouse-inventory", label: "storage", alt: "photoAltStorage" },
   ];
   return (
-    <SupportPageShell activeHref="/about" title={t("title")} subtitle={design("aboutIntro")}>
+    <SupportPageShell activeHref="/about" title={title} subtitle={design("aboutIntro")}>
+      <JsonLd data={breadcrumbJsonLd(locale, [{ name: "HMT KOREA", path: "" }, { name: title, path: "/about" }])} />
       <div className="grid gap-5 sm:grid-cols-[1.15fr_1fr]">
         <figure className="relative min-h-80 overflow-hidden rounded-2xl bg-zinc-100 sm:min-h-[430px]">
           <Image src="/company/hmt-facility.webp" alt={design("photoAltFacility")} fill sizes="(max-width: 640px) 100vw, 450px" className="object-cover object-[50%_68%]" />
@@ -34,6 +41,7 @@ export default async function AboutPage() {
           <p className="mt-4 text-sm text-zinc-600"><strong className="font-medium text-zinc-900">{companyName}</strong>{t("introSuffix")}</p>
           <p className="mt-4 text-sm text-zinc-600">{t("shopDescription")}</p>
           <Link href="/products" className="mt-6 inline-flex min-h-11 items-center self-start rounded-full bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover">{t("viewProducts")}<span aria-hidden className="ml-3">↗</span></Link>
+          {seo ? <Link href="/" className="mt-4 inline-flex min-h-11 items-center self-start text-sm font-medium text-accent underline underline-offset-4 hover:text-accent-hover">{seo.homeLink}<span aria-hidden className="ml-2">↗</span></Link> : null}
         </div>
       </div>
       <div className="mt-12">
@@ -51,7 +59,7 @@ export default async function AboutPage() {
           </figure>)}
         </div>
       </div>
-      <section className="mt-12 bg-gradient-to-br from-amber-50/80 to-white">
+      <section id="export-award" className="mt-12 scroll-mt-24 bg-gradient-to-br from-amber-50/80 to-white">
         <p className="text-xs font-semibold uppercase tracking-[0.15em] text-amber-700">2025 · 62nd Trade Day</p>
         <h2 className="mt-3">{design("awardTitle")}</h2>
         <p className="mt-3 text-sm text-zinc-600">{design("awardBody")}</p>
@@ -61,7 +69,7 @@ export default async function AboutPage() {
         </div>
       </section>
       <SupportCards items={[1, 2, 3].map(index => ({ title: design(`about${index}Title`), body: design(`about${index}Body`) }))} />
-      {contact.company_address || contact.public_email || contact.public_phone || contact.public_whatsapp ? <section className="mt-8 bg-zinc-50/60">
+      {contact.company_address || contact.public_email || contact.public_phone || contact.public_whatsapp ? <section id="company-contact" className="mt-8 scroll-mt-24 bg-zinc-50/60">
         <h2>{companyName}</h2>
         <ul className="mt-3 space-y-2 text-sm text-zinc-600">
           {contact.company_address ? <li>{contact.company_address}</li> : null}
