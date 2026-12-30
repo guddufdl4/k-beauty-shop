@@ -36,10 +36,10 @@ export type HomepageRefreshCopy = {
 const copy: Record<AppLocale, HomepageRefreshCopy> = {
   en: {
     eyebrow: "Korean cosmetics · Global wholesale",
-    heroLine1: "Korean beauty.",
-    heroLine2: "Better business.",
+    heroLine1: "Korean cosmetics",
+    heroLine2: "wholesale.",
     heroDescription:
-      "Korean cosmetics wholesale for retailers and distributors. Explore brands, build a quote, and plan your next order with HMT KOREA.",
+      "Source K-beauty for your retail or distribution business with HMT KOREA. Compare brands and product MOQ, build a mixed-brand quote, and confirm availability with our Korea-based team.",
     exploreCatalog: "Explore the catalog",
     wholesaleInquiry: "Talk wholesale",
     brandLabel: "The brand directory",
@@ -85,10 +85,10 @@ const copy: Record<AppLocale, HomepageRefreshCopy> = {
   },
   ko: {
     eyebrow: "한국 화장품 · 글로벌 도매 공급",
-    heroLine1: "한국의 뷰티를,",
+    heroLine1: "한국 화장품 도매,",
     heroLine2: "당신의 비즈니스로.",
     heroDescription:
-      "리테일러와 유통사를 위한 한국 화장품 도매. HMT KOREA에서 브랜드를 살펴보고, 견적을 구성하고, 다음 주문을 준비하세요.",
+      "리테일러와 유통사를 위한 K-뷰티 B2B 공급. HMT KOREA에서 브랜드별 상품과 MOQ를 확인하고, 여러 브랜드를 담은 견적을 구성하세요. 한국에 있는 담당팀이 재고와 최종 가격을 확인합니다.",
     exploreCatalog: "상품 카탈로그 보기",
     wholesaleInquiry: "도매 상담하기",
     brandLabel: "브랜드 디렉터리",

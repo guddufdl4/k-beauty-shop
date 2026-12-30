@@ -1145,6 +1145,25 @@ html.view-mode-mobile body:has(.refresh-home) header .relative.mx-auto.w-full {
   letter-spacing: -2px;
 }
 
+.refresh-home .refresh-hero h1.refresh-wholesale-title {
+  font-size: clamp(38px, 4.3cqw, 62px);
+  line-height: 1.12;
+  letter-spacing: -2.5px;
+  overflow-wrap: normal;
+}
+.refresh-home .refresh-hero h1.refresh-wholesale-title em {
+  letter-spacing: -2.5px;
+}
+@container refresh (max-width: 380px) {
+  .refresh-home .refresh-hero h1.refresh-wholesale-title {
+    font-size: 34px;
+    letter-spacing: -1.8px;
+  }
+  .refresh-home .refresh-hero h1.refresh-wholesale-title em {
+    letter-spacing: -1.8px;
+  }
+}
+
 body:has(.refresh-home) .store-footer {
   background: #fafaf7;
   border-top: 0;

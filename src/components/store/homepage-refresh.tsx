@@ -13,6 +13,10 @@ import {
   resolveHomeCategoryImageUrls,
 } from "@/lib/product-images";
 import { HomeCampaignProduct } from "./home-campaign-product";
+import {
+  HomepageBuyerEssentials,
+  HomepageBuyerQuestions,
+} from "./homepage-buyer-guide";
 import type { Category, StorefrontProduct } from "@/lib/supabase/products";
 import type { HeroBannerSlide } from "./hero-banner-slider";
 import "./homepage-refresh.css";
@@ -116,8 +120,16 @@ export async function HomepageRefresh({
             <span className="refresh-live-dot" />
             {copy.eyebrow}
           </p>
-          <h1 id="refresh-hero-title">
+          <h1
+            id="refresh-hero-title"
+            className={
+              locale === "en" || locale === "ko"
+                ? "refresh-wholesale-title"
+                : undefined
+            }
+          >
             <span>{copy.heroLine1}</span>
+            {" "}
             <em>{copy.heroLine2}</em>
           </h1>
           <p className="refresh-hero-description">{copy.heroDescription}</p>
@@ -170,6 +182,8 @@ export async function HomepageRefresh({
           </div>
         </div>
       </section>
+
+      <HomepageBuyerEssentials locale={locale} />
 
       <section className="refresh-trust" aria-label={copy.eyebrow}>
         <div className="refresh-container">
@@ -412,6 +426,8 @@ export async function HomepageRefresh({
           ))}
         </ol>
       </section>
+
+      <HomepageBuyerQuestions locale={locale} />
 
       <section className="refresh-final" aria-labelledby="refresh-final-title">
         <div className="refresh-container">

@@ -1,0 +1,262 @@
+.buyer-essentials {
+  padding-block: 14px 46px;
+}
+
+.buyer-essentials-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px 24px;
+  margin-bottom: 18px;
+}
+
+.refresh-home .buyer-essentials-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+}
+
+.buyer-guide-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.65;
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: #c7c8bf;
+  text-underline-offset: 5px;
+}
+
+.buyer-guide-link > span {
+  flex: none;
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.buyer-guide-link:hover {
+  color: var(--refresh-pink, #e60062);
+  text-decoration-color: currentColor;
+}
+
+.buyer-essentials-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  background: #e7e7df;
+}
+
+.buyer-essentials-grid > div {
+  min-width: 0;
+  padding: 23px 24px;
+  background: var(--refresh-paper, #f7f6f2);
+}
+
+.buyer-essentials-grid dt {
+  margin-bottom: 12px;
+  color: #6b6d64;
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.3px;
+}
+
+.buyer-essentials-grid dd {
+  margin: 0;
+}
+
+.buyer-essentials-grid strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 550;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+
+.buyer-essentials-grid > div:first-child strong {
+  color: var(--refresh-pink, #e60062);
+}
+
+.buyer-essentials-grid dd p {
+  max-width: 230px;
+  margin: 10px 0 0;
+  color: #62645b;
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.buyer-questions {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 80px;
+  padding-block: 80px 92px;
+  border-top: 1px solid #dfdfd9;
+}
+
+.buyer-guide-eyebrow {
+  margin: 0 0 19px;
+  color: #73766a;
+  font-size: 10px;
+  line-height: 1.6;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+
+.refresh-home .buyer-questions-intro h2 {
+  max-width: 430px;
+  margin: 0;
+  font-size: clamp(30px, 3.2cqw, 45px);
+  line-height: 1.17;
+  font-weight: 500;
+  letter-spacing: -1.7px;
+  text-wrap: balance;
+}
+
+.buyer-questions-description {
+  max-width: 370px;
+  margin: 21px 0 24px;
+  color: #62645b;
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.buyer-questions-content {
+  min-width: 0;
+}
+
+.buyer-questions-list {
+  border-top: 1px solid var(--refresh-ink, #202120);
+}
+
+.buyer-questions-list details {
+  border-bottom: 1px solid #dfdfd9;
+}
+
+.buyer-questions-list summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 25px;
+  min-height: 68px;
+  padding-block: 20px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.6;
+  font-weight: 550;
+}
+
+.buyer-questions-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.buyer-questions-list summary:focus-visible {
+  outline: 3px solid var(--refresh-pink, #e60062);
+  outline-offset: 4px;
+}
+
+.buyer-question-toggle {
+  flex: none;
+  color: var(--refresh-pink, #e60062);
+  font-family: Arial, sans-serif;
+  font-size: 23px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.buyer-questions-list details[open] .buyer-question-toggle {
+  transform: rotate(45deg);
+}
+
+.buyer-question-answer {
+  padding: 0 36px 25px 0;
+}
+
+.buyer-question-answer p {
+  margin: 0;
+  color: #62645b;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.buyer-question-answer .buyer-guide-link {
+  margin-top: 16px;
+}
+
+.buyer-questions-all {
+  margin-top: 27px;
+}
+
+@container refresh (max-width: 1100px) {
+  .buyer-essentials-grid > div {
+    padding: 20px 18px;
+  }
+
+  .buyer-essentials-grid strong {
+    font-size: 18px;
+  }
+
+  .buyer-questions {
+    gap: 45px;
+  }
+}
+
+@container refresh (max-width: 760px) {
+  .buyer-essentials {
+    padding-block: 5px 30px;
+  }
+
+  .buyer-essentials-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .buyer-essentials-grid > div {
+    padding: 20px 16px;
+  }
+
+  .buyer-essentials-grid dt {
+    margin-bottom: 9px;
+  }
+
+  .buyer-essentials-grid strong {
+    font-size: 17px;
+  }
+
+  .buyer-essentials-grid dd p {
+    font-size: 11px;
+    line-height: 1.7;
+  }
+
+  .buyer-questions {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-block: 48px 55px;
+  }
+
+  .refresh-home .buyer-questions-intro h2 {
+    max-width: 450px;
+    font-size: 33px;
+    letter-spacing: -1.1px;
+  }
+
+  .buyer-questions-description {
+    max-width: 450px;
+    margin-block: 17px 20px;
+  }
+
+  .buyer-questions-list summary {
+    gap: 18px;
+    font-size: 13px;
+  }
+
+  .buyer-question-answer {
+    padding-right: 18px;
+  }
+}
