@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getHomepageRefreshCopy } from "@/lib/store/homepage-refresh-copy";
 import { getEnglishAssortmentCopy } from "@/lib/store/english-assortment-copy";
+import { resolveCampaignBrandHref } from "@/lib/store/campaign-brand-href";
 import { getNavBrandGroups } from "@/lib/supabase/brand-hub";
 import { buildProductsHref } from "@/lib/store/products-url";
 import {
@@ -99,7 +100,13 @@ export async function HomepageRefresh({
     getTranslations("home.trust"),
   ]);
   const brands = brandGroups.featured.slice(0, 12);
-  const campaigns = slides.filter((slide) => slide.src);
+  const campaignBrands = [...brandGroups.featured, ...(brandGroups.more ?? [])];
+  const campaigns = slides
+    .filter((slide) => slide.src)
+    .map((slide) => ({
+      ...slide,
+      href: resolveCampaignBrandHref(slide.href, campaignBrands),
+    }));
   const lead = campaigns[0];
   const leadBrand = lead?.copy?.badge || lead?.brandLabel || "HMT KOREA";
   const navCategories = pickStorefrontNavCategories(categories);

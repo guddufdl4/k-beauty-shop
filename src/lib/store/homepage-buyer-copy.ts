@@ -151,6 +151,15 @@ export function getHomepageBuyerCopy(locale: string): HomepageBuyerCopy | null {
             "You appoint your own carrier or freight forwarder. HMT prepares your goods and hands them over at the agreed dispatch or loading location in Korea. We do not book international transport or arrange carriers. Handover scope and cost responsibilities are agreed before your order is confirmed.",
           link: { href: "/shipping", label: "Read shipping and handover terms" },
         },
+        {
+          question: "When is my wholesale order ready for collection?",
+          answer:
+            "Preparation time is confirmed with your quotation. It depends on the selected products, stock, quantities and packing requirements. Confirm the schedule with our team before arranging collection by your appointed carrier or freight forwarder.",
+          link: {
+            href: "/order-guide#order-processing",
+            label: "Check order preparation and confirmation",
+          },
+        },
       ],
       allQuestions: "View all wholesale questions",
     };

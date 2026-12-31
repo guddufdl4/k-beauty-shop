@@ -170,7 +170,7 @@ async function main() {
     assert(!/<h1\b/.test(essentials + questions), `${locale}: no competing main heading`);
 
     const details = [...questions.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/g)];
-    assert.equal(details.length, 5, `${locale}: five native, readable buyer questions`);
+    assert.equal(details.length, locale === "en" ? 6 : 5, `${locale}: native, readable buyer questions`);
     for (const [, detail] of details) {
       const summary = detail.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/);
       assert(summary && textOf(summary[1]), `${locale}: every question has a native label`);

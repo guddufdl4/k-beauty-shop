@@ -94,7 +94,7 @@ export default async function OrderGuidePage() {
       </section>
 
       <section className="mt-10 space-y-3">
-        <h2 className="text-lg font-semibold text-zinc-900">{t("orderGuideS5Title")}</h2>
+        <h2 id="order-processing" className="text-lg font-semibold text-zinc-900">{t("orderGuideS5Title")}</h2>
         {contact.avg_lead_time ? (
           <p className="text-sm leading-relaxed text-zinc-700 sm:text-base">{contact.avg_lead_time}</p>
         ) : (
