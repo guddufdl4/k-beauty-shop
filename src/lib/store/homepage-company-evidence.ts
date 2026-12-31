@@ -20,9 +20,9 @@ export function getHomepageCompanyEvidenceCopy(
     return {
       label: "2025 · 수출의 탑 수상 이력",
       description:
-        "한미통상(HANMI TRADING COMPANY)은 2025년 300만불 수출의 탑을 수상했습니다. 수상확인증과 HMT의 시설·재고 보관·출고 사진을 회사 소개에서 확인하세요.",
+        "HMT KOREA의 운영사 한미통상(HANMI TRADING COMPANY)은 2025년 300만불 수출의 탑을 수상했습니다. 사업자정보와 한국무역협회 공식 수상 명단을 회사 소개에서 확인하세요.",
       awardLink: "수출의 탑 수상확인증 보기",
-      contactLink: "회사 정보·연락처 확인",
+      contactLink: "운영사·사업자정보와 외부 자료 확인",
     };
   }
 
@@ -30,9 +30,9 @@ export function getHomepageCompanyEvidenceCopy(
     return {
       label: "2025 · Export award",
       description:
-        "HANMI TRADING COMPANY received the $3-Million Export Tower in 2025. View the award certificate and HMT’s facility, storage and dispatch photographs in our company profile.",
+        "HMT KOREA is operated by HANMI TRADING COMPANY, recipient of the 2025 $3-Million Export Tower. Verify the business registration and official KITA award listing in our company profile.",
       awardLink: "View the export award certificate",
-      contactLink: "Company details and contact",
+      contactLink: "Verify company identity and references",
     };
   }
 
@@ -45,7 +45,7 @@ export function getAboutCompanySeo(locale: string): AboutCompanySeo | null {
       title: "한국 화장품 도매 회사 소개 | HMT KOREA",
       h1: "한국 화장품 도매 회사 소개",
       description:
-        "HMT KOREA의 한국 화장품 도매 운영을 소개합니다. 시설·재고 보관·출고 사진과 한미통상의 2025년 300만불 수출의 탑 수상확인증, 회사 연락처를 확인하세요.",
+        "HMT KOREA의 운영사 한미통상 회사정보와 사업자등록번호, 한국무역협회 공식 수상 자료, 시설·출고 사진과 연락처를 확인하세요.",
       homeLink: "한국 화장품 도매·주문 조건 한눈에 보기",
     };
   }
@@ -55,7 +55,7 @@ export function getAboutCompanySeo(locale: string): AboutCompanySeo | null {
       title: "Korean Cosmetics Wholesale Company | HMT KOREA",
       h1: "Korean cosmetics wholesale company",
       description:
-        "Meet HMT KOREA, a Korea-based cosmetics wholesale business. View facility and dispatch photographs, HANMI TRADING COMPANY’s 2025 export award certificate and contact details.",
+        "HMT KOREA is operated by HANMI TRADING COMPANY in South Korea. Verify company identity, the official 2025 export award listing and wholesale contact details.",
       homeLink: "Korean cosmetics wholesale and order requirements",
     };
   }

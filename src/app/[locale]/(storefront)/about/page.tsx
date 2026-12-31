@@ -8,6 +8,7 @@ import { SupportCards, SupportPageShell } from "@/components/store/support-page-
 import { JsonLd } from "@/components/store/json-ld";
 import { breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { getAboutCompanySeo } from "@/lib/store/homepage-company-evidence";
+import { CompanyVerification } from "@/components/store/company-verification";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -44,6 +45,7 @@ export default async function AboutPage() {
           {seo ? <Link href="/" className="mt-4 inline-flex min-h-11 items-center self-start text-sm font-medium text-accent underline underline-offset-4 hover:text-accent-hover">{seo.homeLink}<span aria-hidden className="ml-2">↗</span></Link> : null}
         </div>
       </div>
+      <CompanyVerification locale={locale} contact={contact} />
       <div className="mt-12">
         <p className="text-xs font-semibold uppercase tracking-[0.15em] text-accent">{design("operationsEyebrow")}</p>
         <h2 className="mt-3">{design("operationsTitle")}</h2>

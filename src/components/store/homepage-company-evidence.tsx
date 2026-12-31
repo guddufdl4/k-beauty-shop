@@ -17,7 +17,7 @@ export function HomepageCompanyEvidence({ locale }: { locale: string }) {
           {copy.awardLink}
           <span aria-hidden="true"> ↗</span>
         </Link>
-        <Link href="/about#company-contact">
+        <Link href="/about#company-verification">
           {copy.contactLink}
           <span aria-hidden="true"> ↗</span>
         </Link>

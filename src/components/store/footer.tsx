@@ -3,6 +3,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { PublicSiteContact } from "@/lib/site-settings";
 import { ViewModeToggle } from "./view-mode";
+import { resolveSiteUrl } from "@/lib/site-url";
+import { VERIFIED_COMPANY_IDENTITY, isVerifiedCompanyContact } from "@/lib/store/company-verification";
 
 type Props = PublicSiteContact;
 
@@ -37,13 +39,19 @@ export async function StoreFooter({
   facebook_url,
 }: Props) {
   const t = await getTranslations("footer");
-  const support = supportInquiryCopy(await getLocale());
+  const locale = await getLocale();
+  const support = supportInquiryCopy(locale);
   const design = await getTranslations("supportDesign");
   const brand = store_name?.trim() || "HMT Korea";
   const acronym = brand.replace(/\s+/g, "").toUpperCase();
   const showInstagram = isValidExternalUrl(instagram_url);
   const showFacebook = isValidExternalUrl(facebook_url);
   const showWhatsApp = Boolean(public_whatsapp?.trim());
+  const verifiedCompany =
+    (locale === "en" || locale === "ko") &&
+    resolveSiteUrl() === "https://www.hmtkorea.com" &&
+    isVerifiedCompanyContact({ store_name, company_registration });
+  const registration = verifiedCompany ? VERIFIED_COMPANY_IDENTITY.businessRegistration : company_registration;
 
   return (
     <footer className="store-footer border-t border-zinc-200 bg-white">
@@ -67,6 +75,15 @@ export async function StoreFooter({
             <span className="h-px w-10 bg-gradient-to-r from-accent via-accent/50 to-transparent" aria-hidden />
           </div>
           <p className="text-sm leading-relaxed text-zinc-500">{t("description")}</p>
+          {verifiedCompany ? (
+            <div className="mt-3 space-y-1 text-sm leading-relaxed text-zinc-600">
+              <p>{locale === "en" ? "Operated by" : "운영사"} {VERIFIED_COMPANY_IDENTITY.legalNameEn}</p>
+              <p>{VERIFIED_COMPANY_IDENTITY.legalNameKo}</p>
+              <Link prefetch={false} href="/about#company-verification" className="inline-block py-1 text-accent underline underline-offset-4">
+                {locale === "en" ? "Company identity and references" : "회사 확인 정보와 외부 자료"}
+              </Link>
+            </div>
+          ) : null}
           <p className="mt-2 text-sm leading-relaxed text-zinc-500">{t("moqSummary")}</p>
           <p className="mt-2 text-sm leading-relaxed text-zinc-500">{t("paymentSummary")}</p>
           {company_address ? (
@@ -102,9 +119,9 @@ export async function StoreFooter({
               {t("leadTimeLabel")}: {avg_lead_time}
             </p>
           ) : null}
-          {company_registration ? (
+          {registration ? (
             <p className="mt-1 text-sm text-zinc-500">
-              {t("registrationLabel")}: {company_registration}
+              {t("registrationLabel")}: {registration}
             </p>
           ) : null}
           {showInstagram || showFacebook ? (

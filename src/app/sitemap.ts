@@ -15,9 +15,10 @@ import {
 // Update only the language versions whose main content actually changed.
 const ENGLISH_BUYER_CONTENT_UPDATED_AT = "2026-12-31T08:29:32+09:00";
 const ENGLISH_ORDER_GUIDANCE_UPDATED_AT = "2026-12-31T07:09:13Z";
+const COMPANY_VERIFICATION_UPDATED_AT = "2026-12-31T08:23:25Z";
 const STATIC_CONTENT_UPDATES: Record<string, Partial<Record<string, string>>> = {
-  "": { en: ENGLISH_ORDER_GUIDANCE_UPDATED_AT, ko: "2026-12-30" },
-  "/about": { en: "2026-12-30", ko: "2026-12-30" },
+  "": { en: COMPANY_VERIFICATION_UPDATED_AT, ko: COMPANY_VERIFICATION_UPDATED_AT },
+  "/about": { en: COMPANY_VERIFICATION_UPDATED_AT, ko: COMPANY_VERIFICATION_UPDATED_AT },
   "/order-guide": { en: "2026-12-30", ko: "2026-12-30" },
   "/faq": { en: ENGLISH_ORDER_GUIDANCE_UPDATED_AT },
   "/payment": { en: ENGLISH_ORDER_GUIDANCE_UPDATED_AT },

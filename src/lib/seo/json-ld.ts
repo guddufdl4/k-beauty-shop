@@ -6,17 +6,30 @@ import {
   resolveSiteUrl,
 } from "@/lib/site-url";
 import type { PublicSiteContact } from "@/lib/site-settings";
+import {
+  VERIFIED_COMPANY_IDENTITY,
+  isVerifiedCompanyContact,
+} from "@/lib/store/company-verification";
 
 type JsonLd = Record<string, unknown>;
 
 export function organizationJsonLd(
   contact: PublicSiteContact,
   description: string,
+  locale?: string,
 ): JsonLd {
   const siteUrl = resolveSiteUrl();
-  const sameAs = [contact.instagram_url, contact.facebook_url].filter(
+  const verifiedCompany =
+    (locale === "en" || locale === "ko") &&
+    siteUrl === "https://www.hmtkorea.com" &&
+    isVerifiedCompanyContact(contact);
+  const sameAs = [...new Set([
+    contact.instagram_url,
+    contact.facebook_url,
+    ...(verifiedCompany ? [VERIFIED_COMPANY_IDENTITY.sources.companyDirectory] : []),
+  ].filter(
     (value): value is string => Boolean(value?.trim()),
-  );
+  ))];
 
   const jsonLd: JsonLd = {
     "@context": "https://schema.org",
@@ -27,6 +40,13 @@ export function organizationJsonLd(
     url: siteUrl,
     description,
   };
+
+  if (verifiedCompany) {
+    jsonLd.legalName = VERIFIED_COMPANY_IDENTITY.legalNameKo;
+    jsonLd.taxID = VERIFIED_COMPANY_IDENTITY.businessRegistration;
+    jsonLd.alternateName = [SEO_BRAND_NAME, VERIFIED_COMPANY_IDENTITY.legalNameEn];
+    jsonLd.address = { "@type": "PostalAddress", addressCountry: VERIFIED_COMPANY_IDENTITY.countryCode };
+  }
 
   if (contact.public_email) {
     jsonLd.email = contact.public_email;

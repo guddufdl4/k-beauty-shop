@@ -56,6 +56,16 @@ const nextConfig: NextConfig = {
         ],
       }
     : { ...imageSettings },
+  async headers() {
+    // The HTML company page is the search landing; this PDF is a shareable download.
+    return [{
+      source: "/company/hmt-company-profile-en.pdf",
+      headers: [
+        { key: "Content-Disposition", value: 'attachment; filename="hmt-company-profile-en.pdf"' },
+        { key: "X-Robots-Tag", value: "noindex" },
+      ],
+    }];
+  },
   experimental: {
     optimizePackageImports: ["next-intl"],
     // Local environments that block child processes can use worker threads.

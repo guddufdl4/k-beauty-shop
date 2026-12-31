@@ -30,7 +30,7 @@ export default async function StorefrontLayout({
       <CatalogFreshness />
       <Suspense fallback={null}><PerformanceDiagnosticsGate /></Suspense>
       <StorefrontViewShell>
-        <JsonLd data={organizationJsonLd(publicContact, description)} />
+        <JsonLd data={organizationJsonLd(publicContact, description, locale)} />
         <JsonLd data={websiteJsonLd(description)} />
         <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-white">
           <MaintenanceBanner settings={settings} />

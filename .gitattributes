@@ -1,0 +1,2 @@
+# Keep the published company profile byte-for-byte intact across platforms.
+/public/company/hmt-company-profile-en.pdf binary
